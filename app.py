@@ -187,6 +187,46 @@ def member_photo(index, name):
     initials = "".join(part[0] for part in parts[:2]).upper() or "U"
     return f'<div class="member-fallback" aria-label="{escape(name, quote=True)}">{escape(initials)}</div>'
 
+CSS += """
+<style>
+.block-container {
+    background: rgba(245, 240, 235, 0.90);
+    border-radius: 24px;
+    padding: 2rem;
+    margin-top: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 8px 32px rgba(64, 16, 31, 0.15);
+}
+
+h1, h2, h3 {
+    color: #40101F !important;
+    font-weight: 700;
+}
+
+.stApp p, .stApp label {
+    color: #40101F;
+}
+
+[data-testid="stCaptionContainer"] p {
+    color: #40101F !important;
+}
+
+.brand {
+    color: #641D32 !important;
+}
+
+.hero h1, .hero p {
+    color: #FFFFFF !important;
+}
+
+@media (max-width: 600px) {
+    .block-container {
+        padding: 1rem;
+        border-radius: 14px;
+    }
+}
+</style>
+"""
 
 def inject_styles():
     st.markdown(CSS, unsafe_allow_html=True)
