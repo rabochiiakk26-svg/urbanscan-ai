@@ -190,7 +190,7 @@ def member_photo(index, name):
 CSS += """
 <style>
 .block-container {
-    background: rgba(245, 240, 235, 0.85);
+    background: rgba(245, 240, 235, 0.65);
     border-radius: 24px;
     padding: 2rem;
     margin-top: 25px;
