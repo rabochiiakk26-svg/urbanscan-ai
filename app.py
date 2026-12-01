@@ -381,20 +381,9 @@ def analysis_page():
     st.text_input(tr("address"), placeholder=tr("address_hint"), max_chars=250,
                   key="address_widget", on_change=change_address)
     st.caption(tr("address_help"))
-    st.button(tr("submit"), key="submit_analysis", type="primary", use_container_width=True,
-              on_click=prepare_analysis)
-    if st.session_state.missing_photo:
-        st.warning(tr("need_photo"))
-    if st.session_state.submitted is not None and st.session_state.submitted == current_input():
-        st.info(tr("prepared"))
-    st.divider()
-    st.header(tr("results"))
-    st.caption(tr("results_intro"))
-    tiles([tile(tr("overall"), tr("not_evaluated"), number("—"))], "two")
-    criteria_cards(results=True)
-    tiles([tile(tr(k), tr("pending")) for k in ("description", "issues", "recommendations")], "three")
-    st.button(tr("pdf"), disabled=True, key="pdf_disabled", use_container_width=True)
 
+    from ai_analysis import render_ai_analysis
+    render_ai_analysis(tr, current_input(), tile, tiles, number)
 
 def method_page():
     st.title(tr("method"))
