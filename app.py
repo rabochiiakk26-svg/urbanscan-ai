@@ -149,6 +149,8 @@ h1 { font-family:Georgia,'Times New Roman',serif; font-weight:500; }
 .tile .number {font-size:1.65rem;font-family:Georgia,serif;color:var(--wine);font-weight:600;}
 .tile .status {font-size:.83rem;color:#795A48;margin-top:.6rem;}
 .tile svg {width:42px;height:42px;display:block;margin:0 0 .6rem;}
+.member-photo,.member-fallback {width:96px;height:96px;border-radius:50%;display:block;margin:0 0 .95rem;object-fit:cover;border:3px solid #E7D6C7;box-shadow:0 8px 18px #40101F12;}
+.member-fallback {display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#B98C65,#641D32);color:#FFFFFF;font-family:Georgia,'Times New Roman',serif;font-size:1.55rem;font-weight:700;letter-spacing:.04em;}
 .stButton button {border-radius:12px;min-height:46px;font-weight:600;transition:background .2s,transform .2s;white-space:normal;}
 .stButton button:hover {transform:translateY(-1px);}
 .stButton button[kind="primary"] {background:var(--wine);color:white;border:1px solid var(--wine);}
@@ -171,6 +173,19 @@ def background_photo():
         return base64.b64encode(path.read_bytes()).decode("ascii")
     except OSError:
         return ""
+
+
+def member_photo(index, name):
+    folder = Path(__file__).resolve().parent / "assets" / "team"
+    for ext in ("jpg", "jpeg", "png", "webp"):
+        path = folder / f"member{index}.{ext}"
+        if path.exists():
+            mime = "jpeg" if ext in ("jpg", "jpeg") else ext
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
+            return f'<img class="member-photo" src="data:image/{mime};base64,{data}" alt="{escape(name, quote=True)}">'
+    parts = [part for part in name.split() if part]
+    initials = "".join(part[0] for part in parts[:2]).upper() or "U"
+    return f'<div class="member-fallback" aria-label="{escape(name, quote=True)}">{escape(initials)}</div>'
 
 
 def inject_styles():
@@ -362,10 +377,13 @@ def team_page():
     st.write(tr("team_intro"))
     # Names retain the exact spelling from the team passport (KT1/KT2).
     members = ("Баулығали Альбина Сарсенбекқызы", "Айболат Аружан Асланқызы",
-               "Бастаубаева Луара Ербосыновна", "Инирабаева Айсұлу Айболатқызы")
-    tiles([tile(name, tr(f"role{i}") + " — " + tr(f"task{i}"), number(f"0{i}"),
-                tr("captain") if i == 1 else "") for i, name in enumerate(members, 1)], "two")
-
+               "Бастаубаева Луара Ербосыновна", "Инирбаева Айсулу Айболатқызы")
+    cards = []
+    for i, name in enumerate(members, 1):
+        top = member_photo(i, name)
+        cards.append(tile(name, tr(f"role{i}") + " — " + tr(f"task{i}"), top,
+                          tr("captain") if i == 1 else ""))
+    tiles(cards, "two")
 
 inject_styles()
 header()
