@@ -131,4 +131,5 @@ def render_ai_analysis(tr, current_input, tile, tiles, number):
         for item in result["recommendations"]:
             tiles([tile("", item)], "two")
         st.caption(tr("limits"))
-    st.button(tr("pdf"), disabled=True, key="pdf_disabled", use_container_width=True)
+    from pdf_report import render_pdf_download
+    render_pdf_download(result, photo, address, lang, tr)
