@@ -2,6 +2,7 @@
 import base64
 import hmac
 import json
+from html import escape
 import streamlit as st
 from openai import OpenAI, APIError, AuthenticationError, RateLimitError
 from pydantic import BaseModel
@@ -63,6 +64,43 @@ def assess_photo(image_bytes, address, lang, api_key, model=MODEL):
     return result.model_dump()
 
 
+RESULT_CARD_CSS = """
+<style>
+.urban-result-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0.5rem 0 1.4rem;}
+.urban-result-card {display:flex;align-items:flex-start;gap:14px;min-width:0;background:#FFFFFF;border:1px solid #E8DDD5;border-left:5px solid #641D32;border-radius:16px;padding:18px;box-shadow:0 5px 16px rgba(64,16,31,.09);transition:transform .2s,box-shadow .2s;}
+.urban-result-card:hover {transform:translateY(-2px);box-shadow:0 9px 23px rgba(64,16,31,.14);}
+.urban-result-card.urban-recommend {border-left-color:#B98C65;}
+.urban-result-num {display:flex;align-items:center;justify-content:center;flex:0 0 42px;height:42px;border-radius:12px;background:#641D32;color:#FFFFFF;font-weight:700;font-size:.95rem;}
+.urban-recommend .urban-result-num {background:#B98C65;color:#40101F;}
+.urban-result-content {min-width:0;overflow-wrap:anywhere;}
+.urban-result-label {color:#641D32;font-weight:700;font-size:.85rem;letter-spacing:.03em;margin-bottom:5px;}
+.urban-recommend .urban-result-label {color:#795A48;}
+.urban-result-text {color:#40101F;font-size:.98rem;line-height:1.6;}
+@media(max-width:800px) {.urban-result-grid {grid-template-columns:1fr;}}
+@media(prefers-reduced-motion:reduce) {.urban-result-card {transition:none;} .urban-result-card:hover {transform:none;}}
+</style>
+"""
+
+
+def render_pretty_list(title, items, lang, tr, mode="issue"):
+    st.subheader(title)
+    if not items:
+        st.caption(tr("ai_no_findings"))
+        return
+    labels = {"KZ": ("Мәселе", "Ұсыныс"), "RU": ("Проблема", "Рекомендация"),
+              "EN": ("Issue", "Recommendation")}
+    recommend = mode == "recommend"
+    label = labels[lang][int(recommend)]
+    extra = " urban-recommend" if recommend else ""
+    cards = []
+    for i, item in enumerate(items, 1):
+        cards.append(f'<article class="urban-result-card{extra}">'
+                     f'<div class="urban-result-num">{i:02d}</div>'
+                     f'<div class="urban-result-content"><div class="urban-result-label">{escape(label)} {i:02d}</div>'
+                     f'<div class="urban-result-text">{escape(str(item))}</div></div></article>')
+    st.markdown('<div class="urban-result-grid">' + ''.join(cards) + '</div>', unsafe_allow_html=True)
+
+
 def render_ai_analysis(tr, current_input, tile, tiles, number):
     """Render the real analysis controls/results inside the existing analysis page."""
     lang = st.session_state.lang
@@ -120,16 +158,9 @@ def render_ai_analysis(tr, current_input, tile, tiles, number):
                     number(f"{result[k]['score']}/100" if result[k]["score"] is not None else "—"))
                for k in CRITERIA])
         tiles([tile(tr("description"), result["description"])], "two")
-        st.subheader(tr("issues"))
-        if not result["issues"]:
-            st.caption(tr("ai_no_findings"))
-        for item in result["issues"]:
-            tiles([tile("", item)], "two")
-        st.subheader(tr("recommendations"))
-        if not result["recommendations"]:
-            st.caption(tr("ai_no_findings"))
-        for item in result["recommendations"]:
-            tiles([tile("", item)], "two")
+        st.markdown(RESULT_CARD_CSS, unsafe_allow_html=True)
+        render_pretty_list(tr("issues"), result["issues"], lang, tr)
+        render_pretty_list(tr("recommendations"), result["recommendations"], lang, tr, mode="recommend")
         st.caption(tr("limits"))
     from pdf_report import render_pdf_download
     render_pdf_download(result, photo, address, lang, tr)
