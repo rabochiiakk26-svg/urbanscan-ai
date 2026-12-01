@@ -1,4 +1,5 @@
 """UrbanScan AI — stage 1. A Streamlit interface, without AI calls."""
+import base64
 import hashlib
 import io
 import json
@@ -163,8 +164,36 @@ h1 { font-family:Georgia,'Times New Roman',serif; font-weight:500; }
 """
 
 
+def background_photo():
+    # Put your own JPG in assets/background.jpg, next to app.py's directory.
+    path = Path(__file__).resolve().parent / "assets" / "background.jpg"
+    try:
+        return base64.b64encode(path.read_bytes()).decode("ascii")
+    except OSError:
+        return ""
+
+
 def inject_styles():
     st.markdown(CSS, unsafe_allow_html=True)
+    photo = background_photo()
+    if photo:
+        st.markdown(f"""<style>
+        .stApp {{
+            background: linear-gradient(rgba(245,240,235,.88), rgba(245,240,235,.94)),
+                        url('data:image/jpeg;base64,{photo}') center / cover no-repeat fixed;
+        }}
+        .hero {{
+            background: linear-gradient(90deg, rgba(64,16,31,.96), rgba(64,16,31,.56)),
+                        url('data:image/jpeg;base64,{photo}') center / cover no-repeat;
+            grid-template-columns: minmax(0,1fr);
+            min-height: 370px;
+        }}
+        .hero svg {{display:none;}}
+        @media(max-width: 600px) {{
+            .stApp {{background-attachment:scroll;}}
+            .hero {{min-height:310px; background-position:center;}}
+        }}
+        </style>""", unsafe_allow_html=True)
     # Streamlit 1.45 native upload UI has English defaults. Localize its visible
     # text with CSS; the native browser picker and platform accessibility labels
     # remain controlled by Streamlit/the browser, not this dictionary.
@@ -332,8 +361,8 @@ def team_page():
     st.title(tr("team"))
     st.write(tr("team_intro"))
     # Names retain the exact spelling from the team passport (KT1/KT2).
-    members = ("Баулыгали Альбина Сарсенбеккызы", "Айболат Аружан Асланкызы",
-               "Бастаубаева Луара Ербосыновна", "Инирабаева Айсулу Айболаткызы")
+    members = ("Баулығали Альбина Сарсенбекқызы", "Айболат Аружан Асланқызы",
+               "Бастаубаева Луара Ербосыновна", "Инирабаева Айсұлу Айболатқызы")
     tiles([tile(name, tr(f"role{i}") + " — " + tr(f"task{i}"), number(f"0{i}"),
                 tr("captain") if i == 1 else "") for i, name in enumerate(members, 1)], "two")
 
