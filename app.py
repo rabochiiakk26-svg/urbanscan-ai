@@ -227,6 +227,14 @@ h1, h2, h3 {
 }
 </style>
 """
+CSS += """
+<style>
+.stButton button[kind="primary"] p {
+    color: #FFFFFF !important;
+    font-weight: 600;
+}
+</style>
+"""
 
 def inject_styles():
     st.markdown(CSS, unsafe_allow_html=True)
@@ -330,6 +338,7 @@ def header():
 
 def home_page():
     st.markdown(f'<section class="hero"><div><div class="eyebrow">{escape(tr("edition"))}</div><h1>{escape(tr("hero_title"))}</h1><p>{escape(tr("hero_text"))}</p></div>{city_art()}</section>', unsafe_allow_html=True)
+    st.markdown('<div style="height: 24px;"></div>', unsafe_allow_html=True)
     first, second = st.columns(2)
     with first:
         st.button(tr("cta"), key="home_start", type="primary", use_container_width=True,
