@@ -225,6 +225,70 @@ h1, h2, h3 {
         border-radius: 14px;
     }
 }
+.pretty-section-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2rem;
+    font-weight: 600;
+    color: #40101F;
+    margin: 1.2rem 0 1rem;
+}
+
+.pretty-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 1.5rem;
+}
+
+.pretty-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: rgba(255,255,255,0.92);
+    border-radius: 18px;
+    padding: 1rem 1.1rem;
+    box-shadow: 0 8px 20px rgba(64,16,31,0.08);
+}
+
+.issue-card {
+    border-left: 6px solid #641D32;
+}
+
+.recommend-card {
+    border-left: 6px solid #B98C65;
+}
+
+.pretty-number {
+    min-width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: white;
+    background: #641D32;
+    flex-shrink: 0;
+}
+
+.recommend-card .pretty-number {
+    background: #B98C65;
+    color: #40101F;
+}
+
+.pretty-card h4 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    color: #40101F;
+}
+
+.pretty-card p {
+    margin: 0;
+    color: #5B4A50;
+    line-height: 1.55;
+    font-size: 0.95rem;
+}
 </style>
 """
 CSS += """
