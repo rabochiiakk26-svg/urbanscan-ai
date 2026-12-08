@@ -332,6 +332,44 @@ CSS += """
 }
 </style>
 """
+CSS += """
+<style>
+
+[data-testid="stToolbar"] {
+    visibility: visible !important;
+}
+
+.st-key-mobile_nav {
+    display: none;
+}
+
+@media (max-width: 900px) {
+
+    .st-key-mobile_nav {
+        display: block !important;
+        background: rgba(255,255,255,0.95);
+        border-radius: 16px;
+        padding: 12px;
+        margin-top: 10px;
+        margin-bottom: 12px;
+    }
+
+    .st-key-mobile_nav button {
+        border-radius: 10px;
+        font-size: 13px;
+        min-height: 40px;
+    }
+
+    .block-container {
+        padding-top: 2rem !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+}
+
+</style>
+"""
 
 def inject_styles():
     st.markdown(CSS, unsafe_allow_html=True)
@@ -450,7 +488,26 @@ def header():
         on_change=change_navigation
     )
 
+    st.session_state["mobile_nav_widget"] = st.session_state.page
+
+    with st.container(key="mobile_nav"):
+        st.pills(
+            tr("navigation"),
+            PAGES,
+            selection_mode="single",
+            format_func=tr,
+            key="mobile_nav_widget",
+            label_visibility="collapsed",
+            on_change=lambda: set_page(
+                st.session_state.mobile_nav_widget
+                or st.session_state.page
+            )
+        )
+
     st.divider()
+
+
+
 
 
 
