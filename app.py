@@ -9,10 +9,12 @@ from pathlib import Path
 import streamlit as st
 from PIL import Image, ImageOps, UnidentifiedImageError
 from translations import LANGUAGES, TRANSLATIONS
+import portal
 
 st.set_page_config(page_title="UrbanScan AI", page_icon="🏙️", layout="wide")
 
-PAGES = ("home", "analysis", "method", "about", "team")
+PAGES = ("home", "analysis", "history", "account",
+         "about", "team", "support")
 CRITERIA = ("green", "access", "comfort", "safety")
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 24_000_000
@@ -27,6 +29,8 @@ for key, value in DEFAULTS.items():
 
 
 def tr(key):
+    if key in portal.TEXT:
+        return portal.t(key)
     return TRANSLATIONS[st.session_state.lang][key]
 
 
@@ -409,7 +413,7 @@ def home_page():
                   on_click=set_page, args=("analysis",))
     with second:
         st.button(tr("learn"), key="home_method", use_container_width=True,
-                  on_click=set_page, args=("method",))
+                  on_click=set_page, args=("about",))
     st.caption(tr("stage_note"))
     st.header(tr("criteria"))
     st.write(tr("criteria_intro"))
@@ -470,9 +474,7 @@ def about_page():
         figures = tuple(x.replace(".", ",") for x in figures)
     tiles([tile(tr(f"stat{i}"), "", number(value)) for i, value in enumerate(figures, 1)])
     st.caption(tr("research_source"))
-    st.header(tr("roadmap"))
-    tiles([tile(tr(f"phase{i}"), tr("current" if i == 1 else "planned"), number(f"0{i}")) for i in range(1,4)], "three")
-
+     portal.render_about_extra(tr, criteria_cards)
 
 def team_page():
     st.title(tr("team"))
@@ -487,8 +489,20 @@ def team_page():
                           tr("captain") if i == 1 else ""))
     tiles(cards, "two")
 
+if st.session_state.page not in PAGES:
+    set_page("home")
+
 inject_styles()
 header()
-{"home": home_page, "analysis": analysis_page, "method": method_page,
- "about": about_page, "team": team_page}[st.session_state.page]()
+
+{
+    "home": home_page,
+    "analysis": analysis_page,
+    "history": lambda: portal.render_history(tr, set_page),
+    "account": lambda: portal.render_account(set_page),
+    "about": about_page,
+    "team": team_page,
+    "support": portal.render_support
+}[st.session_state.page]()
+
 st.markdown(f'<div class="footer">UrbanScan AI / ARCHIQueens · {escape(tr("footer"))}</div>', unsafe_allow_html=True)
