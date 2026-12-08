@@ -474,7 +474,7 @@ def about_page():
         figures = tuple(x.replace(".", ",") for x in figures)
     tiles([tile(tr(f"stat{i}"), "", number(value)) for i, value in enumerate(figures, 1)])
     st.caption(tr("research_source"))
-     portal.render_about_extra(tr, criteria_cards)
+    portal.render_about_extra(tr, criteria_cards)
 
 def team_page():
     st.title(tr("team"))
