@@ -421,14 +421,27 @@ def criteria_cards(results=False):
 
 def header():
     left, right = st.columns([3, 2])
+
     with left:
-        st.markdown('<div class="brand">UrbanScan AI</div><div class="eyebrow">ARCHIQueens · АЖиОЗ-25-4</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="brand">UrbanScan AI</div>'
+            '<div class="eyebrow">ARCHIQueens · АЖиОЗ-25-4</div>',
+            unsafe_allow_html=True
+        )
+
     with right:
         st.caption(tr("language"))
-        st.radio("KZ / RU / EN", LANGUAGES, index=LANGUAGES.index(st.session_state.lang),
-                 key="language_widget", horizontal=True, label_visibility="collapsed",
-                 on_change=change_language)
-       st.sidebar.radio(
+        st.radio(
+            "KZ / RU / EN",
+            LANGUAGES,
+            index=LANGUAGES.index(st.session_state.lang),
+            key="language_widget",
+            horizontal=True,
+            label_visibility="collapsed",
+            on_change=change_language
+        )
+
+    st.sidebar.radio(
         tr("navigation"),
         PAGES,
         index=PAGES.index(st.session_state.page),
@@ -436,7 +449,11 @@ def header():
         key="nav_widget",
         on_change=change_navigation
     )
+
     st.divider()
+
+
+
 
 
 def home_page():
