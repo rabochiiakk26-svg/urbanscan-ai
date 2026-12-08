@@ -303,6 +303,35 @@ CSS += """
 }
 </style>
 """
+CSS += """
+<style>
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #40101F, #641D32);
+}
+
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] span {
+    color: #FFFFFF !important;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] > label {
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    transition: background 0.2s;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] > label:hover {
+    background: rgba(255,255,255,0.15);
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {
+    background: rgba(185,140,101,0.35);
+    border-left: 4px solid #B98C65;
+}
+</style>
+"""
 
 def inject_styles():
     st.markdown(CSS, unsafe_allow_html=True)
@@ -399,8 +428,14 @@ def header():
         st.radio("KZ / RU / EN", LANGUAGES, index=LANGUAGES.index(st.session_state.lang),
                  key="language_widget", horizontal=True, label_visibility="collapsed",
                  on_change=change_language)
-    st.selectbox(tr("navigation"), PAGES, index=PAGES.index(st.session_state.page),
-                 format_func=tr, key="nav_widget", on_change=change_navigation)
+       st.sidebar.radio(
+        tr("navigation"),
+        PAGES,
+        index=PAGES.index(st.session_state.page),
+        format_func=tr,
+        key="nav_widget",
+        on_change=change_navigation
+    )
     st.divider()
 
 
