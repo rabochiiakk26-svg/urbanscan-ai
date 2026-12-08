@@ -1,6 +1,7 @@
 """UrbanScan AI: live photo analysis, with no invented results."""
 import base64
 import hmac
+import hashlib
 import json
 from pathlib import Path
 from html import escape
@@ -158,14 +159,18 @@ def render_ai_analysis(tr, current_input, tile, tiles, number):
         tiles([tile(tr(k), result[k]["evidence"],
                     number(f"{result[k]['score']}/100" if result[k]["score"] is not None else "—"))
                for k in CRITERIA])
+        from urban_tools import render_radar, render_budget, render_architect
+        identity = hashlib.sha256(photo + json.dumps(result, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+        render_radar(result, lang, tr)
         tiles([tile(tr("description"), result["description"])], "two")
         st.markdown(RESULT_CARD_CSS, unsafe_allow_html=True)
         render_pretty_list(tr("issues"), result["issues"], lang, tr)
         render_pretty_list(tr("recommendations"), result["recommendations"], lang, tr, mode="recommend")
         st.caption(tr("limits"))
-        if Path(__file__).with_name("image_generator.py").is_file():
-            from image_generator import render_visualization
-            render_visualization(result, photo, lang, entered)
+        from image_generator import render_visualization
+        render_visualization(result, photo, lang, entered)
+        render_budget(lang, identity)
+        render_architect(result, lang, identity, entered, api_key, access_code, model)
     from portal import save_result
     save_result(result, lang, current_input)
     from pdf_report import render_pdf_download
