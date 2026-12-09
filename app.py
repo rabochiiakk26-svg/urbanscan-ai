@@ -478,9 +478,8 @@ def home_page():
     st.header(tr("criteria"))
     st.write(tr("criteria_intro"))
     criteria_cards()
-    st.header(tr("how"))
-    tiles([tile(tr(f"step{i}"), tr(f"step{i}_desc"), number(f"0{i}")) for i in range(1,4)], "three")
-
+    from home_features import render_home_features
+    render_home_features(tile, tiles, number)
 
 def analysis_page():
     st.title(tr("analysis"))
