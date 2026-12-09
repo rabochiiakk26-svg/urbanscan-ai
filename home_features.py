@@ -27,10 +27,6 @@ FEATURES = (
      ("Сәулет пен урбанистика бойынша ЖИ көмекшісінен кеңес алыңыз.", "Получите консультацию ИИ-помощника по архитектуре и урбанистике.", "Ask the AI assistant for architecture and urban planning guidance.")),
     ("pdf", ("PDF есеп", "PDF-отчёт", "PDF Report"),
      ("Дайын аумақтық талдау есебін PDF форматында жүктеңіз.", "Скачайте готовый отчёт об анализе территории в PDF.", "Download the completed site assessment as a PDF report.")),
-    ("user", ("Жеке кабинет", "Личный кабинет", "My Account"),
-     ("Google арқылы кіріп, жеке аватарыңызды орнатыңыз.", "Войдите через Google и установите свой аватар.", "Sign in with Google and set your profile avatar.")),
-    ("history", ("Сұраныстар тарихы", "История запросов", "Request History"),
-     ("Google арқылы кіргенде талдаулар мен ЖИ чаттарын сақтап, қайта қараңыз.", "После входа через Google сохраняйте и просматривайте анализы и ИИ-чаты.", "Sign in with Google to save and revisit analyses and AI chats.")),
 )
 # Original, lightweight line icons; no external dependencies.
 ICONS = {
@@ -40,8 +36,6 @@ ICONS = {
     "calculator": '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8 M8 10h2 M14 10h2 M8 14h2 M14 14h2 M8 18h2 M14 18h2"/>',
     "bot": '<rect x="4" y="6" width="16" height="14" rx="3"/><path d="M12 2v4 M2 11v4 M22 11v4 M9 15h6"/><circle cx="9" cy="11" r=".7"/><circle cx="15" cy="11" r=".7"/>',
     "pdf": '<path d="M13 2H5v20h14V8Z M13 2v6h6 M12 10v7 M9 14l3 3 3-3"/>',
-    "user": '<circle cx="12" cy="8" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/>',
-    "history": '<path d="M3 12a9 9 0 1 1 3 6.7 M3 5v7h7 M12 7v5l3 2"/>',
 }
 
 
