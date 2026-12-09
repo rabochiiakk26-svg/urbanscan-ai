@@ -479,32 +479,50 @@ def header():
             on_change=change_language
         )
 
-    st.sidebar.radio(
-        tr("navigation"),
-        PAGES,
-        index=PAGES.index(st.session_state.page),
-        format_func=tr,
-        key="nav_widget",
-        on_change=change_navigation
-    )
+    st.markdown("""
+    <style>
+    [data-testid="stSidebar"] button {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 10px;
+    }
 
-    st.session_state["mobile_nav_widget"] = st.session_state.page
+    [data-testid="stSidebar"] button[kind="primary"] {
+        background: #641D32;
+        border: 1px solid #B98C65;
+    }
 
-    with st.container(key="mobile_nav"):
-        st.pills(
-            tr("navigation"),
-            PAGES,
-            selection_mode="single",
-            format_func=tr,
-            key="mobile_nav_widget",
-            label_visibility="collapsed",
-            on_change=lambda: set_page(
-                st.session_state.mobile_nav_widget
-                or st.session_state.page
-            )
+    [data-testid="stSidebar"] button p {
+        color: #FFFFFF !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.sidebar.caption(tr("navigation"))
+
+    for page in PAGES:
+        st.sidebar.button(
+            tr(page),
+            key=f"sidebar_btn_{page}",
+            type="primary" if st.session_state.page == page else "secondary",
+            use_container_width=True,
+            on_click=set_page,
+            args=(page,)
         )
 
+    with st.container(key="mobile_nav", horizontal=True):
+        for page in PAGES:
+            st.button(
+                tr(page),
+                key=f"mobile_btn_{page}",
+                type="primary" if st.session_state.page == page else "secondary",
+                on_click=set_page,
+                args=(page,)
+            )
+
     st.divider()
+
+
 
 
 
