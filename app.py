@@ -10,11 +10,11 @@ import streamlit as st
 from PIL import Image, ImageOps, UnidentifiedImageError
 from translations import LANGUAGES, TRANSLATIONS
 import portal
+import account_chat
 
 st.set_page_config(page_title="UrbanScan AI", page_icon="🏙️", layout="wide")
 
-PAGES = ("home", "analysis", "history", "account",
-         "about", "team", "support")
+PAGES = account_chat.PAGES
 CRITERIA = ("green", "access", "comfort", "safety")
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 24_000_000
@@ -458,74 +458,7 @@ def criteria_cards(results=False):
 
 
 def header():
-    left, right = st.columns([3, 2])
-
-    with left:
-        st.markdown(
-            '<div class="brand">UrbanScan AI</div>'
-            '<div class="eyebrow">ARCHIQueens · АЖиОЗ-25-4</div>',
-            unsafe_allow_html=True
-        )
-
-    with right:
-        st.caption(tr("language"))
-        st.radio(
-            "KZ / RU / EN",
-            LANGUAGES,
-            index=LANGUAGES.index(st.session_state.lang),
-            key="language_widget",
-            horizontal=True,
-            label_visibility="collapsed",
-            on_change=change_language
-        )
-
-    st.markdown("""
-    <style>
-    [data-testid="stSidebar"] button {
-        background: rgba(255,255,255,0.08);
-        border: 1px solid rgba(255,255,255,0.2);
-        border-radius: 10px;
-    }
-
-    [data-testid="stSidebar"] button[kind="primary"] {
-        background: #641D32;
-        border: 1px solid #B98C65;
-    }
-
-    [data-testid="stSidebar"] button p {
-        color: #FFFFFF !important;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-    st.sidebar.caption(tr("navigation"))
-
-    for page in PAGES:
-        st.sidebar.button(
-            tr(page),
-            key=f"sidebar_btn_{page}",
-            type="primary" if st.session_state.page == page else "secondary",
-            use_container_width=True,
-            on_click=set_page,
-            args=(page,)
-        )
-
-    with st.container(key="mobile_nav", horizontal=True):
-        for page in PAGES:
-            st.button(
-                tr(page),
-                key=f"mobile_btn_{page}",
-                type="primary" if st.session_state.page == page else "secondary",
-                on_click=set_page,
-                args=(page,)
-            )
-
-    st.divider()
-
-
-
-
-
+    account_chat.render_header(tr, set_page, change_language, LANGUAGES)
 
 
 
@@ -617,7 +550,7 @@ def team_page():
     tiles(cards, "two")
 
 if st.session_state.page not in PAGES:
-    set_page("home")
+    set_page("account" if st.session_state.page in ("history", "support") else "home")
 
 inject_styles()
 header()
@@ -625,11 +558,10 @@ header()
 {
     "home": home_page,
     "analysis": analysis_page,
-    "history": lambda: portal.render_history(tr, set_page),
-    "account": lambda: portal.render_account(set_page),
+    "account": lambda: account_chat.render_account(tr, set_page),
     "about": about_page,
     "team": team_page,
-    "support": portal.render_support
+    "architect": lambda: account_chat.render_chat(current_input()),
 }[st.session_state.page]()
 
 st.markdown(f'<div class="footer">UrbanScan AI / ARCHIQueens · {escape(tr("footer"))}</div>', unsafe_allow_html=True)
