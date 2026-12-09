@@ -1,5 +1,7 @@
 """Account, persistent opt-in text history, support and expanded project page."""
 import hashlib
+import logging
+import re
 import time
 import uuid
 from urllib.parse import urlparse
@@ -80,18 +82,52 @@ def owner():
 
 
 def db(method, table, params=None, payload=None):
-    url = str(secret('SUPABASE_URL')).rstrip('/')
-    key = str(secret('SUPABASE_SECRET_KEY'))
+    # Accept a Supabase project URL or the Data API URL copied from its dashboard.
+    url = str(secret('SUPABASE_URL')).strip().rstrip('/')
+    if url.endswith('/rest/v1'):
+        url = url[:-len('/rest/v1')]
+    key = str(secret('SUPABASE_SECRET_KEY')).strip()
+    log = logging.getLogger('urbanscan.database')
     u = urlparse(url)
-    if u.scheme != 'https' or not u.hostname or not u.hostname.endswith('.supabase.co') or not key:
-        raise ValueError('Database not configured')
-    headers = {'apikey': key, 'Content-Type': 'application/json', 'Prefer':'return=minimal'}
-    # Legacy service-role JWTs use Authorization; new sb_secret keys use apikey only.
+    if (u.scheme != 'https' or not u.hostname or
+            not u.hostname.endswith('.supabase.co') or
+            u.username or u.password or u.port or u.path or u.query or u.fragment):
+        log.error('URBAN_DB: invalid SUPABASE_URL; use the project HTTPS URL')
+        raise ValueError('Invalid database URL')
+    if not key or key.startswith('sb_publishable_'):
+        log.error('URBAN_DB: missing secret key or publishable key used instead')
+        raise ValueError('Database secret key required')
+    if table not in {'urban_history', 'urban_support', 'urban_profiles',
+                     'urban_chat_threads', 'urban_chat_messages'}:
+        raise ValueError('Unknown database table')
+    headers = {'apikey': key, 'Content-Type': 'application/json', 'Prefer': 'return=minimal'}
     if not key.startswith('sb_secret_'):
         headers['Authorization'] = 'Bearer ' + key
-    response = requests.request(method, url+'/rest/v1/'+table, headers=headers, params=params, json=payload, timeout=12)
-    response.raise_for_status()
-    return response.json() if response.content else None
+    try:
+        response = requests.request(method, url + '/rest/v1/' + table,
+                                    headers=headers, params=params, json=payload,
+                                    timeout=12, allow_redirects=False)
+    except requests.RequestException as exc:
+        log.error('URBAN_DB: %s %s network failure (%s)', method, table, type(exc).__name__)
+        raise ValueError('Database connection failed') from None
+    if not 200 <= response.status_code < 300:
+        try:
+            body = response.json()
+            code = str(body.get('code', '')) if isinstance(body, dict) else ''
+        except ValueError:
+            code = ''
+        if not re.fullmatch(r'(?:PGRST[0-9]{3}|[0-9A-Z]{5})', code):
+            code = 'unknown'
+        # Never log the raw response, API key, user ID or personal messages.
+        log.error('URBAN_DB: %s %s HTTP %s code=%s', method, table, response.status_code, code)
+        raise ValueError('Database request failed')
+    if not response.content:
+        return None
+    try:
+        return response.json()
+    except ValueError:
+        log.error('URBAN_DB: %s %s invalid JSON response', method, table)
+        raise ValueError('Invalid database response') from None
 
 
 def render_account(set_page):
