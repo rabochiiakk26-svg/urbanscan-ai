@@ -377,7 +377,7 @@ def inject_styles():
     if photo:
         st.markdown(f"""<style>
         .stApp {{
-            background: linear-gradient(rgba(245,240,235,.25), rgba(245,240,235,.35)),
+            background: linear-gradient(rgba(245,240,235,0.15), rgba(245,240,235,0.15)),
                         url('data:image/jpeg;base64,{photo}') center / cover no-repeat fixed;
         }}
         .hero {{
