@@ -56,23 +56,83 @@ def render_header(tr, set_page, change_language, languages):
         st.radio('KZ / RU / EN', languages, index=languages.index(st.session_state.lang), key='language_widget', horizontal=True, label_visibility='collapsed', on_change=change_language)
     st.markdown('''<style>
     .st-key-mobile_nav {display:none;}
-    [data-testid="stSidebar"] button {border-radius:10px;}
-    [data-testid="stSidebar"] button p {color:#fff!important;}
-    [data-testid="stSidebar"] button[kind="secondary"] {background:#40101F;border:1px solid #815061;}
-    [data-testid="stSidebar"] button[kind="primary"] {background:#641D32;border:1px solid #B98C65;}
+    [data-testid="stSidebar"] {background:#40101F!important;}
+    [data-testid="stSidebar"] .urban-sidebar-brand {
+        color:#FFFFFF!important;font-size:1.75rem;font-weight:750;
+        line-height:1.18;letter-spacing:-.035em;margin:0 0 .5rem;
+    }
+    [data-testid="stSidebar"] .urban-sidebar-team {
+        color:#DDBB9C!important;font-size:.82rem;letter-spacing:.12em;font-weight:650;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_menu button {
+        justify-content:flex-start!important;text-align:left!important;
+        gap:.65rem!important;border-radius:10px!important;
+        padding:.65rem .8rem!important;min-height:48px!important;
+        box-shadow:none!important;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_menu button p {
+        text-align:left!important;font-weight:600;color:#FFFFFF!important;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_menu button[kind="secondary"] {
+        background:transparent!important;border:1px solid transparent!important;color:#FFFFFF!important;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_menu button[kind="primary"] {
+        background:#641D32!important;border:1px solid #B98C65!important;color:#FFFFFF!important;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_menu button:hover {
+        background:#641D32!important;border-color:#B98C65!important;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_menu button:focus-visible {
+        outline:2px solid #DDBB9C!important;outline-offset:2px;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_menu button span {color:inherit!important;}
+    [data-testid="stSidebar"] .st-key-v4_sidebar_architect button,
+    [data-testid="stSidebar"] .st-key-v4_sidebar_architect button[kind] {
+        background:#B98C65!important;border:1px solid #B98C65!important;
+        color:#40101F!important;justify-content:flex-start!important;
+        text-align:left!important;border-radius:10px!important;min-height:48px;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_architect button p,
+    [data-testid="stSidebar"] .st-key-v4_sidebar_architect button span {
+        color:#40101F!important;font-weight:700;
+    }
+    [data-testid="stSidebar"] .st-key-v4_sidebar_architect button:hover {background:#DDBB9C!important;}
+    [data-testid="stSidebar"] .st-key-v4_sidebar_architect [data-testid="stCaptionContainer"] p {color:#DDBB9C!important;}
     .st-key-mobile_architect button {border:1px solid #B98C65;}
     @media(max-width:900px){.st-key-mobile_nav {display:block!important;background:rgba(255,255,255,.95);padding:12px;border-radius:16px;}}
     </style>''', unsafe_allow_html=True)
-    st.sidebar.caption(tr('navigation'))
+
+    icons = {
+        'home': ':material/home:',
+        'analysis': ':material/center_focus_strong:',
+        'account': ':material/account_circle:',
+        'about': ':material/info:',
+        'team': ':material/group:',
+        'architect': ':material/auto_awesome:',
+    }
+
     def nav(page, prefix, full=False):
-        label = '✦ AI Architect' if page == 'architect' else tr(page)
-        st.button(label, key=prefix+page, type='primary' if st.session_state.page==page else 'secondary', use_container_width=full, on_click=set_page, args=(page,))
+        label = 'AI Architect' if page == 'architect' else tr(page)
+        st.button(
+            label,
+            icon=icons[page],
+            key=prefix+page,
+            type='primary' if st.session_state.page==page else 'secondary',
+            use_container_width=full,
+            on_click=set_page,
+            args=(page,)
+        )
+
     with st.sidebar:
-        for page in PAGES[:-1]:
-            nav(page, 'v4_side_', True)
+        st.markdown('<div class="urban-sidebar-brand">UrbanScan AI</div><div class="urban-sidebar-team">ARCHIQUEENS</div>', unsafe_allow_html=True)
         st.divider()
-        nav('architect', 'v4_side_', True)
-        st.caption(t('chat_sub'))
+        with st.container(key='v4_sidebar_menu'):
+            for page in PAGES[:-1]:
+                nav(page, 'v4_side_', True)
+        st.divider()
+        with st.container(key='v4_sidebar_architect'):
+            nav('architect', 'v4_side_', True)
+            st.caption(t('chat_sub'))
     with st.container(key='mobile_nav'):
         with st.container(horizontal=True):
             for page in PAGES[:-1]:
