@@ -314,6 +314,97 @@ def ask(question, rows, lang, context, key, model):
     return answer
 
 
+def chat_styles():
+    st.markdown("""<style>
+    .st-key-urban_chat_panel {
+        background: #F5F0EB !important;
+        border: 1px solid #DDCABA !important;
+        border-radius: 18px !important;
+        padding: 14px !important;
+    }
+    .st-key-urban_chat_log {
+        background: #F5F0EB !important;
+        border-radius: 12px !important;
+    }
+    .st-key-urban_chat_log [data-testid="stChatMessage"] {
+        width: fit-content !important;
+        max-width: 86% !important;
+        box-sizing: border-box;
+        padding: 12px 15px !important;
+        border-radius: 16px !important;
+        align-items: flex-start !important;
+        box-shadow: 0 2px 6px rgba(64,16,31,.08);
+    }
+    .st-key-urban_chat_log [class*="st-key-urban_user_"] [data-testid="stChatMessage"] {
+        background: #641D32 !important;
+        color: #FFFFFF !important;
+        margin-left: auto !important;
+        margin-right: 0 !important;
+        flex-direction: row-reverse !important;
+        border-bottom-right-radius: 4px !important;
+    }
+    .st-key-urban_chat_log [class*="st-key-urban_assistant_"] [data-testid="stChatMessage"] {
+        background: #FFFFFF !important;
+        color: #40101F !important;
+        margin-right: auto !important;
+        margin-left: 0 !important;
+        border: 1px solid #E5D9CE !important;
+        border-bottom-left-radius: 4px !important;
+    }
+    .st-key-urban_chat_log [data-testid="stChatMessageContent"] {
+        min-width: 0 !important;
+        overflow-wrap: anywhere !important;
+    }
+    .st-key-urban_chat_log [class*="st-key-urban_user_"] [data-testid="stChatMessageContent"],
+    .st-key-urban_chat_log [class*="st-key-urban_user_"] [data-testid="stChatMessageContent"] * {
+        color: #FFFFFF !important;
+    }
+    .st-key-urban_chat_log [class*="st-key-urban_assistant_"] [data-testid="stChatMessageContent"],
+    .st-key-urban_chat_log [class*="st-key-urban_assistant_"] [data-testid="stChatMessageContent"] :is(p,li,h1,h2,h3,h4,h5,h6,strong,em) {
+        color: #40101F !important;
+    }
+    .st-key-urban_chat_log [data-testid="stText"],
+    .st-key-urban_chat_log [data-testid="stText"] * {
+        white-space: pre-wrap !important;
+        overflow-wrap: anywhere !important;
+        font-family: inherit !important;
+    }
+    .st-key-urban_chat_log [data-testid="stChatMessageContent"] :is(h1,h2,h3,h4) {
+        font-size: 1.1rem !important;
+        margin-top: .65rem !important;
+        padding: 0 !important;
+    }
+    .st-key-urban_chat_panel [data-testid="stChatInput"] {
+        background: #FFFFFF !important;
+        border-radius: 14px !important;
+    }
+    .st-key-urban_chat_panel [data-testid="stChatInput"] textarea {
+        color: #40101F !important;
+        background: #FFFFFF !important;
+    }
+    @media (max-width: 700px) {
+        .st-key-urban_chat_panel {padding: 8px !important;}
+        .st-key-urban_chat_log [data-testid="stChatMessage"] {
+            max-width: 96% !important;
+            padding: 10px !important;
+        }
+    }
+    </style>""", unsafe_allow_html=True)
+
+
+def chat_bubble(role, content, message_id):
+    # Keyed wrappers make the role-specific CSS independent of avatar markup.
+    with st.container(key=f"urban_{role}_{message_id}"):
+        with st.chat_message(role):
+            if role == 'user':
+                label = {'KZ':'Сіз','RU':'Вы','EN':'You'}.get(st.session_state.get('lang'),'Сіз')
+                st.markdown(f"**{label}**")
+                st.text(content)
+            else:
+                st.markdown('**AI Architect**')
+                st.markdown(content, unsafe_allow_html=False)
+
+
 def render_chat(current_input=None):
     uid=chat_scope(); thread=st.session_state.v4_thread
     st.title('✦ AI Architect'); st.caption(t('chat_sub')); st.caption(t('preliminary'))
@@ -341,28 +432,33 @@ def render_chat(current_input=None):
     lang=st.session_state.get('lang','KZ')
     latest=st.session_state.get('ai_results',{}).get(lang) if current_input is not None and st.session_state.get('ai_input')==current_input else None
     attach=st.checkbox(t('attach'),value=False,key='v4_chat_attach') if latest and latest.get('is_urban') else False
-    with st.container(border=True):
-        if not rows:
-            with st.chat_message('assistant'): st.write(t('welcome_chat'))
-        for row in rows:
-            with st.chat_message('user'): st.text(row['question'])
-            with st.chat_message('assistant'): st.text(row['answer'])
+    chat_styles()
+    with st.container(border=True, key='urban_chat_panel'):
+        messages = st.container(height=480, border=False, key='urban_chat_log')
+        with messages:
+            if not rows:
+                chat_bubble('assistant', t('welcome_chat'), 'welcome')
+            for i, row in enumerate(rows):
+                chat_bubble('user', row['question'], i)
+                chat_bubble('assistant', row['answer'], i)
         question=st.chat_input(t('placeholder'),max_chars=1500,key='v4_chat_question_'+thread,disabled=bool(uid and pending))
         if question and question.strip():
-            if not key or not code: st.error(portal.t('not_ready'))
-            elif not hmac.compare_digest(entered.encode(),code.encode()): st.warning(t('wrong'))
-            elif st.session_state.get('v4_request_count',0)>=5: st.warning(t('limit'))
-            else:
-                st.session_state.v4_request_count=st.session_state.get('v4_request_count',0)+1
-                question=question.strip()
-                with st.chat_message('user'): st.text(question)
-                try:
-                    with st.spinner(t('thinking')): answer=ask(question,rows,lang,latest if attach else None,key,model)
-                except Exception:
-                    st.error(t('api_fail')); return
-                row={'id':str(uuid.uuid4()),'thread_id':thread,'created_at':datetime.now(timezone.utc).isoformat(),'question':question,'answer':answer,'lang':lang}
-                if uid:
-                    try: persist_exchange(uid,row)
-                    except Exception: pending.append(row); st.warning(t('pending'))
-                else: st.session_state.v4_guest_rows.append(row)
-                with st.chat_message('assistant'): st.text(answer)
+            # All new messages and status notices go into the log ABOVE the input.
+            with messages:
+                if not key or not code: st.error(portal.t('not_ready'))
+                elif not hmac.compare_digest(entered.encode(),code.encode()): st.warning(t('wrong'))
+                elif st.session_state.get('v4_request_count',0)>=5: st.warning(t('limit'))
+                else:
+                    st.session_state.v4_request_count=st.session_state.get('v4_request_count',0)+1
+                    question=question.strip()
+                    chat_bubble('user', question, len(rows))
+                    try:
+                        with st.spinner(t('thinking')): answer=ask(question,rows,lang,latest if attach else None,key,model)
+                    except Exception:
+                        st.error(t('api_fail')); return
+                    row={'id':str(uuid.uuid4()),'thread_id':thread,'created_at':datetime.now(timezone.utc).isoformat(),'question':question,'answer':answer,'lang':lang}
+                    if uid:
+                        try: persist_exchange(uid,row)
+                        except Exception: pending.append(row); st.warning(t('pending'))
+                    else: st.session_state.v4_guest_rows.append(row)
+                    chat_bubble('assistant', answer, len(rows))
