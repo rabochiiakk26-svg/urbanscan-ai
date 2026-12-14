@@ -7,6 +7,7 @@ import json
 import streamlit as st
 import urban_pages
 import portal
+import urban_workspace
 from openai import OpenAI, APIError, AuthenticationError, RateLimitError
 from PIL import Image, ImageOps, ImageDraw
 from feature_text import text
@@ -168,7 +169,6 @@ def render_visualization(result, photo, lang):
             st.image(generated, caption=t["after"], use_container_width=True)
         st.subheader(text(lang,"compare"))
         st.caption(text(lang,"compare_note"))
-        position = st.slider(text(lang,"slider"), 0, 100, 50,
-                             key="urban_compare_" + identity[:16])
-        st.image(compare_images(photo, generated, position), use_container_width=True)
+        urban_workspace.compare_live(photo, generated, t["before"], t["after"])
+        urban_workspace.save_visualization(generated, identity)
         st.download_button(t["download"], data=generated, file_name="UrbanScan_AI_concept.png", mime="image/png", key="urban_visualization_download", use_container_width=True)
