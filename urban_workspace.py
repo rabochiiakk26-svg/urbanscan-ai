@@ -7,6 +7,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image, ImageOps
 import portal
+from account_cards import account_cards
 
 TABLES = {'profiles','projects','notes','images','likes'}
 LABELS = {
