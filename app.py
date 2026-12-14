@@ -12,11 +12,18 @@ from translations import LANGUAGES, TRANSLATIONS
 import portal
 import account_chat
 import luxury_ui
+import urban_workspace
+import material_library
 import urban_pages
 
-st.set_page_config(page_title="UrbanScan AI", page_icon="🏙️", layout="wide")
+st.set_page_config(
+    page_title="UrbanScan AI",
+    page_icon="🏙️",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
 
-PAGES = account_chat.PAGES
+PAGES = luxury_ui.PAGES
 CRITERIA = ("green", "access", "comfort", "safety")
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 24_000_000
@@ -552,6 +559,8 @@ header()
     "account": lambda: account_chat.render_account(tr, set_page),
     "about": about_page,
     "team": team_page,
+    "materials": material_library.render,
+    "gallery": urban_workspace.render_gallery,
     "architect": lambda: account_chat.render_chat(current_input()),
 }[st.session_state.page]()
 
