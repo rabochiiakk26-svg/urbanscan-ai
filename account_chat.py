@@ -278,7 +278,7 @@ def render_chat_history(set_page):
                     except Exception: st.error(portal.t('db_error'))
 
 
-def render_account(tr,set_page):
+def render_account(tr,set_page,current_input=None):
     uid=chat_scope()
     st.title(portal.t('account'))
     if uid:
@@ -318,7 +318,7 @@ def render_account(tr,set_page):
         if data and st.button(t('avatar_remove'),key='v4_avatar_remove'):
             try: save_avatar(uid,None); st.rerun()
             except Exception: st.error(portal.t('db_error'))
-    elif selected=='projects' and uid: urban_workspace.render_projects()
+    elif selected=='projects' and uid: urban_workspace.render_projects(current_input)
     elif selected=='images' and uid: urban_workspace.render_images()
     elif selected=='achievements' and uid: urban_workspace.render_achievements()
     elif selected=='notes' and uid: urban_workspace.render_notes()
