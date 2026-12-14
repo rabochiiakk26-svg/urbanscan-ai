@@ -3,11 +3,13 @@ from pathlib import Path
 from html import escape
 import base64
 import streamlit as st
-import urban_workspace as workspace
 from home_features import STEPS, FEATURES, ICONS
+import workspace
+import portal
 
 PAGES = ('home','analysis','visualization','report','account','about','team','architect','materials','gallery')
 LABELS = {
+ 'materials': ('Материалдар','Материалы','Materials'), 'gallery': ('Галерея','Галерея','Gallery'),
  'home': ('Басты бет','Главная','Home'), 'analysis': ('Талдау','Анализ','Analysis'),
  'visualization': ('Визуализация','Визуализация','Visualization'), 'report': ('Бюджет және есеп','Бюджет и отчёт','Budget & report'),
  'account': ('Жеке кабинет','Личный кабинет','Account'), 'about': ('Жоба туралы','О проекте','About'), 'team': ('Команда','Команда','Team'),
@@ -27,7 +29,7 @@ LABELS = {
  'note': ('ЖИ талдауы мен визуализациясы — алдын ала ұсыныстар. Олар кәсіби сараптаманы алмастырмайды.', 'ИИ-анализ и визуализация носят предварительный характер и не заменяют профессиональную экспертизу.', 'AI assessments and visualizations are preliminary and do not replace professional expertise.'),
  'kicker': ('ARCHIQueens / АЖиОЗ-25-4','ARCHIQueens / АЖиОЗ-25-4','ARCHIQueens / АЖиОЗ-25-4'),
 }
-NAV_ICONS = dict(zip(PAGES,('home','center_focus_strong','image','calculate','account_circle','info','group','auto_awesome')))
+NAV_ICONS = dict(zip(PAGES,('home','center_focus_strong','image','calculate','account_circle','info','group','auto_awesome','inventory_2','collections')))
 CRITERIA_ICONS = {
  'green':'<path d="M20 4C9 4 4 9 4 16c0 3 2 4 4 4 7 0 12-5 12-16ZM4 20 15 9"/>',
  'access':'<circle cx="12" cy="4" r="2"/><path d="M12 8v7h6l3 5M12 10h7M9 10a7 7 0 1 0 8 10"/>',
@@ -41,7 +43,7 @@ def idx():
     return {'KZ':0,'RU':1,'EN':2}.get(st.session_state.get('lang','KZ'),0)
 
 def txt(key):
-    return workspace.tr(key) if key in ('materials','gallery') else LABELS[key][idx()]
+    return LABELS[key][idx()]
 
 def e(s):
     return escape(str(s),quote=True)
@@ -56,46 +58,45 @@ def set_language(lang):
         st.session_state.pop('address_widget',None)
 
 def inject_styles():
-    st.markdown(CSS,unsafe_allow_html=True)
-    st.markdown(RESPONSIVE + (DARK if st.session_state.get('urban_dark',False) else ''),unsafe_allow_html=True)
+    st.markdown(CSS, unsafe_allow_html=True)
+    mode = workspace.get_theme()
+    st.markdown(BURGUNDY_CSS + ('<style>'+DARK+'</style>' if mode=='dark' else ''), unsafe_allow_html=True)
     photo=Path(__file__).resolve().parent/'assets'/'background.jpg'
     try:
-        if photo.stat().st_size > 12*1024*1024:
-            return
-        data=base64.b64encode(photo.read_bytes()).decode('ascii')
+        if photo.stat().st_size <= 12*1024*1024:
+            data=base64.b64encode(photo.read_bytes()).decode('ascii')
+            st.markdown('<style>.lux-hero{background-image:linear-gradient(90deg,#40101f 0%,rgba(64,16,31,.94) 35%,rgba(64,16,31,.46) 72%,rgba(64,16,31,.27)),url(data:image/jpeg;base64,'+data+')!important;background-size:cover!important;background-position:center!important;}</style>',unsafe_allow_html=True)
     except OSError:
-        return
-    st.markdown('<style>.lux-hero{background-image:linear-gradient(90deg,#40101f 0%,rgba(64,16,31,.94) 35%,rgba(64,16,31,.46) 72%,rgba(64,16,31,.27)),url(data:image/jpeg;base64,'+data+')!important;background-size:cover!important;background-position:center!important;}</style>',unsafe_allow_html=True)
+        pass
 
 
-def toggle_theme():
-    st.session_state.urban_dark=not st.session_state.get('urban_dark',False)
+def navigate(page, set_page):
+    st.session_state.future_drawer=False
+    set_page(page)
 
-NAV_ORDER=('home','analysis','visualization','report','materials','gallery','about','team','account','architect')
-NAV_ICONS.update({'materials':'construction','gallery':'collections'})
-
-def nav_buttons(set_page,prefix):
-    for page in NAV_ORDER:
-        st.button(txt(page),icon=':material/'+NAV_ICONS[page]+':',key=prefix+page,type='primary' if st.session_state.get('page','home')==page else 'secondary',on_click=set_page,args=(page,),use_container_width=prefix=='mobile_v6_')
+def toggle_drawer():
+    st.session_state.future_drawer=not st.session_state.get('future_drawer',False)
 
 def render_header(tr,set_page,languages):
     inject_styles()
-    with st.sidebar:
-        with st.container(key='lux_mobile'):
-            st.markdown('<div class="lux-brand">'+LOGO+'<div class="lux-wordmark">UrbanScan AI</div></div>',unsafe_allow_html=True)
-            st.caption(workspace.tr('menu'))
-            nav_buttons(set_page,'mobile_v6_')
+    order=('home','analysis','visualization','report','materials','gallery','about','team','account','architect')
     with st.container(key='lux_header'):
         with st.container(horizontal=True,horizontal_alignment='distribute',vertical_alignment='center',key='lux_brandrow'):
             st.markdown('<div class="lux-brand">'+LOGO+'<div><div class="lux-wordmark">UrbanScan AI</div><div class="lux-brandline">ARCHIQueens · АЖиОЗ-25-4</div></div></div>',unsafe_allow_html=True)
             with st.container(horizontal=True,width='content',gap=None,key='lux_language'):
                 for lang in languages:
-                    st.button(lang,key='lux_lang_'+lang,type='primary' if st.session_state.get('lang','KZ')==lang else 'secondary',on_click=set_language,args=(lang,))
-                st.button(workspace.tr('light' if st.session_state.get('urban_dark',False) else 'dark'),key='lux_theme',icon=':material/'+('light_mode' if st.session_state.get('urban_dark',False) else 'dark_mode')+':',on_click=toggle_theme)
+                    st.button(lang,key='future_lang_'+lang,type='primary' if st.session_state.get('lang','KZ')==lang else 'secondary',on_click=set_language,args=(lang,))
+                st.button('☀' if workspace.get_theme()=='dark' else '☾',key='future_theme',help=workspace.L('Түс режимі','Цветовой режим','Color mode'),on_click=workspace.toggle_theme)
+            with st.container(key='future_mobile_toggle'):
+                st.button(workspace.L('Мәзір','Меню','Menu'),icon=':material/menu:',key='future_menu',on_click=toggle_drawer)
         with st.container(horizontal=True,gap=None,key='lux_nav'):
-            nav_buttons(set_page,'lux_nav_')
-        st.markdown('<div class="lux-mobile-hint">☰ '+e(workspace.tr('menu'))+' — UrbanScan AI</div>',unsafe_allow_html=True)
-
+            for page in order:
+                st.button(txt(page),icon=':material/'+NAV_ICONS[page]+':',key='future_nav_'+page,type='primary' if st.session_state.get('page','home')==page else 'secondary',on_click=navigate,args=(page,set_page))
+    if st.session_state.get('future_drawer',False):
+        with st.container(key='future_drawer'):
+            st.button(workspace.L('Жабу','Закрыть','Close'),icon=':material/close:',key='future_close',on_click=toggle_drawer)
+            for page in order:
+                st.button(txt(page),icon=':material/'+NAV_ICONS[page]+':',key='future_mobile_'+page,type='primary' if st.session_state.get('page','home')==page else 'secondary',on_click=navigate,args=(page,set_page),use_container_width=True)
 
 def section(n,title,subtitle):
     st.markdown(f'<div class="lux-section"><span class="lux-index">{n} / URBANSCAN AI</span><h2>{e(title)}</h2><p>{e(subtitle)}</p></div>',unsafe_allow_html=True)
@@ -122,6 +123,8 @@ def render_home(tr,set_page):
         st.button(txt('explore'),key='lux_visual',icon=':material/image:',on_click=set_page,args=('visualization',))
         st.button(txt('budget'),key='lux_report',icon=':material/calculate:',on_click=set_page,args=('report',))
     st.markdown(f'<div class="lux-note"><span>✦</span>{e(txt("note"))}</div>',unsafe_allow_html=True)
+    from materials_library import render_featured
+    render_featured(set_page)
 
 CSS = """<style>
 :root{--lux-wine:#641D32;--lux-deep:#40101F;--lux-gold:#B98C65;--lux-paper:#F8F4EF;--lux-ink:#40101F;--lux-line:#E2D3C6;}
@@ -195,21 +198,36 @@ CSS = """<style>
 @media(prefers-reduced-motion:reduce){.stButton button,.tile{transition:none!important;transform:none!important;}}
 </style>"""
 
-RESPONSIVE = """<style>
-.block-container,[data-testid="stMain"] .block-container{max-width:none!important;width:100%!important;padding:2.7rem clamp(.8rem,2vw,2.2rem) 2rem!important;}
-.lux-mobile-hint{display:none;color:#F0CFAD;font-size:.85rem;}
-.st-key-lux_nav button[kind="primary"] p,.st-key-lux_language button[kind="primary"] p{color:#40101F!important;}
-@media(min-width:1001px){[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"]{display:none!important;}}
-@media(max-width:1000px){.st-key-lux_nav{display:none!important;}.lux-mobile-hint{display:block;}[data-testid="stToolbar"],[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"],[data-testid="stSidebarCollapseButton"]{visibility:visible!important;}[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"]{display:flex!important;opacity:1!important;}[data-testid="stSidebar"]{background:#40101F!important;}.st-key-lux_mobile button{background:#552033!important;color:#FFF8F0!important;border:1px solid #815061!important;text-align:left!important;}.st-key-lux_mobile button p,.st-key-lux_mobile button span,.st-key-lux_mobile [data-testid="stCaptionContainer"] p{color:#FFF8F0!important;}.st-key-lux_mobile button[kind="primary"]{background:#E3BC92!important;color:#40101F!important;}.st-key-lux_mobile button[kind="primary"] p,.st-key-lux_mobile button[kind="primary"] span{color:#40101F!important;}.block-container,[data-testid="stMain"] .block-container{padding:3rem .8rem 1.5rem!important;}}
+BURGUNDY_CSS = """<style>
+:root{--lux-wine:#641d32;--lux-deep:#40101f;--lux-gold:#b98c65;--lux-paper:#f8f4ef;--lux-ink:#40101f;--lux-line:#e2d3c6;--f-bg:#f8f4ef;--f-card:#ffffff;--f-text:#40101f;--f-muted:#66545b;--f-border:#e2d3c6;--f-primary:#641d32;}
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stHeader"]{background:var(--f-bg)!important;color:var(--f-text)!important;}
+.block-container,[data-testid="stMain"] .block-container{max-width:none!important;width:100%!important;padding:2.6rem clamp(1rem,2.6vw,3rem) 2rem!important;}
+.stMain h1,.stMain h2,.stMain h3,.lux-section h2,.lux-card h3,.lux-criteria h3{font-family:Georgia,'Times New Roman',serif!important;color:var(--f-text)!important;font-weight:700!important;}
+.stMain p,.stMain label,.stMain li,.stMain [data-testid="stCaptionContainer"]{color:var(--f-text);}
+.st-key-lux_header{background:linear-gradient(115deg,#40101f,#641d32)!important;border:1px solid #7a4050!important;border-radius:20px!important;box-shadow:0 12px 32px #641d3225;}
+.lux-brand,.lux-brandline{color:#e1bc95!important}.lux-wordmark{font-family:Georgia,'Times New Roman',serif!important;color:#fff!important;font-weight:700!important;}.st-key-lux_brandrow{border-color:#ffffff30!important;}
+.st-key-lux_nav button[kind="primary"],.st-key-lux_language button[kind="primary"]{background:#f0cfad!important;color:#40101f!important;border-color:#f0cfad!important;}
+.st-key-lux_nav button[kind="secondary"],.st-key-lux_language button[kind="secondary"],.st-key-future_mobile_toggle button{background:transparent!important;color:white!important;border-color:#ffffff40!important;}
+.st-key-lux_header button p,.st-key-lux_header button span{color:inherit!important;}
+.lux-hero{background:radial-gradient(circle at 86% 15%,#b98c65 0%,transparent 38%),linear-gradient(115deg,#40101f,#641d32 70%,#8e4a56)!important;min-height:360px;border-radius:26px!important;}
+.lux-hero h1{font-family:Georgia,'Times New Roman',serif!important;color:white!important;font-weight:400!important;}.lux-hero h1 em{color:#edc9a4!important;font-style:italic!important;}.lux-hero p{color:#fff3e9!important;}.lux-kicker,.lux-hero-credit{color:#f0cfad!important;}.lux-hero-rule{background:#d0a576!important;}
+.lux-criteria,.lux-card,.tile,[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stFileUploaderDropzone"]{background:var(--f-card)!important;border:1px solid var(--f-border)!important;color:var(--f-text)!important;border-radius:18px!important;}
+.lux-criteria-cap,.lux-num,.lux-index,.lux-cardtop svg,.lux-icon svg,.lux-criterion svg{color:var(--f-primary)!important;}.lux-criterion{color:var(--f-text)!important;border-color:var(--f-border)!important;}.lux-icon{background:#f3e8dc!important;}.lux-card p,.tile p,.lux-section p{color:var(--f-muted)!important;}.lux-section{border-color:var(--f-border)!important;}
+.stButton button[kind="primary"],.stDownloadButton button[kind="primary"],.st-key-lux_actions button[kind="primary"]{background:var(--f-primary)!important;color:white!important;border-color:var(--f-primary)!important;}.stButton button[kind="secondary"],.stDownloadButton button[kind="secondary"],.st-key-lux_actions button[kind="secondary"],.st-key-lux_tools button,.st-key-v5_examples button{background:var(--f-card)!important;color:var(--f-text)!important;border-color:var(--f-border)!important;}
+.stButton button p,.stButton button span,.stDownloadButton button p{color:inherit!important;}.st-key-lux_actions button[kind="primary"] p,.st-key-lux_actions button[kind="primary"] span{color:inherit!important;}.st-key-lux_actions button[kind="secondary"] p,.st-key-lux_tools button p{color:var(--f-text)!important;}
+[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]>div{background:var(--f-card)!important;color:var(--f-text)!important;border-color:var(--f-border)!important;}input,textarea{color:var(--f-text)!important;}.lux-note{background:var(--f-card)!important;color:var(--f-text)!important;border-color:var(--f-primary)!important;}.lux-note span{color:var(--f-primary)!important;}.footer{background:#40101f!important;border-color:#b98c65!important;color:#f3e8dc!important;}
+.st-key-urban_chat_panel,.st-key-urban_chat_log{background:var(--f-card)!important;}.st-key-future_mobile_toggle,.st-key-future_drawer{display:none!important;}
+@media(max-width:900px){.st-key-lux_nav{display:none!important;}.st-key-future_mobile_toggle{display:flex!important;width:auto!important;}.st-key-future_drawer{display:flex!important;position:fixed!important;top:0;left:0;bottom:0;width:min(82vw,330px)!important;max-width:330px!important;height:100dvh!important;overflow-y:auto!important;z-index:99999!important;padding:1rem!important;background:var(--f-card)!important;border-right:1px solid var(--f-border);box-shadow:0 0 0 100vmax #280a1477;}.st-key-future_drawer button{width:100%!important;justify-content:flex-start!important;}.block-container,[data-testid="stMain"] .block-container{padding:2rem .8rem!important;}}
 </style>"""
-DARK = """<style>
-:root{--lux-paper:#20181C;--lux-ink:#F6EBE2;--lux-line:#614954;--lux-deep:#F5E4D4;--sand:#20181C;--deep:#F5E4D4;--wine:#E3B58F;}
-.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stHeader"]{background:#20181C!important;color:#F6EBE2!important;}
-.stMain h1,.stMain h2,.stMain h3,.stMain [data-testid="stMarkdownContainer"] p,.stMain [data-testid="stWidgetLabel"] p,.stMain [data-testid="stCaptionContainer"] p,.stMain [data-testid="stText"],.stMain [data-testid="stMetricValue"],.stMain [data-testid="stMetricLabel"]{color:#F6EBE2!important;}
-.lux-card,.tile,.lux-criteria,[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stFileUploaderDropzone"],.placeholder{background:#30232A!important;color:#F6EBE2!important;border-color:#614954!important;}
-.lux-card h3,.lux-card p,.tile p,.lux-criterion,.lux-section p,.lux-note,.lux-criteria h3{color:#F6EBE2!important;}.lux-note,.lux-icon{background:#392B32!important;}.lux-cardtop svg,.lux-icon svg,.lux-criterion svg,.lux-num,.lux-index{color:#E3B58F!important;}
-[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]>div,[data-baseweb="popover"],[role="listbox"],[role="option"]{background:#30232A!important;color:#F6EBE2!important;}input,textarea,[data-baseweb="select"] *{color:#F6EBE2!important;}input::placeholder,textarea::placeholder{color:#C8B5BC!important;}
-.stMain button[kind="secondary"],.stMain button[kind="secondaryFormSubmit"]{background:#392B32!important;color:#F6EBE2!important;border-color:#815061!important;}.stMain button[kind="secondary"] p,.stMain button[kind="secondaryFormSubmit"] p{color:inherit!important;}.st-key-lux_nav button[kind="secondary"],.st-key-lux_language button[kind="secondary"]{background:transparent!important;}
-.st-key-urban_chat_panel,.st-key-urban_chat_log{background:#30232A!important;}.st-key-urban_chat_log [data-testid="stChatMessage"]{background:#392B32!important;color:#F6EBE2!important;}.st-key-v5_examples button{background:#392B32!important;}
-[data-testid="stFileUploaderDropzoneInstructions"] > div::before{color:#F6EBE2!important;}.stMain [data-testid="stAlert"] p{color:#40101F!important;} .st-key-lux_nav button[kind="primary"] p,.st-key-lux_language button[kind="primary"] p{color:#40101F!important;} .lux-hero p{color:#FFF3E9!important;}
-</style>"""
+DARK="""
+:root{--f-bg:#211318;--f-card:#34232b;--f-text:#fff2e8;--f-muted:#dac6bd;--f-border:#62434b;--f-primary:#e5b68f;--lux-ink:#fff2e8;--lux-deep:#fff2e8;--lux-line:#62434b;}
+.stMain [data-testid="stMarkdownContainer"] p,.stMain label,.stMain li,.stMain [data-testid="stWidgetLabel"] p,.stMain [data-testid="stMetricValue"]{color:var(--f-text)!important;}
+.lux-card p,.lux-section p,.tile p{color:var(--f-muted)!important;}.lux-hero p{color:#fff3e9!important;}.lux-icon{background:#52313c!important;}[data-testid="stFileUploaderDropzone"] *{color:var(--f-text)!important;}
+
+.stMain [data-testid="stButton"] button[kind="primary"],.stMain [data-testid="stDownloadButton"] button[kind="primary"]{color:#40101f!important;}
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button[kind="primary"]{color:var(--f-text)!important;}
+.st-key-lux_header button[kind="primary"] p,.st-key-lux_header button[kind="primary"] span{color:#40101f!important;}
+.stMain [data-testid="stChatInput"] textarea{color:var(--f-text)!important;background:var(--f-card)!important;}
+.stMain [data-testid="stMetricLabel"] p,.stMain [data-testid="stMetricValue"]{color:var(--f-text)!important;}
+[data-baseweb="popover"] [role="listbox"],[data-baseweb="menu"]{background:var(--f-card)!important;color:var(--f-text)!important;}
+"""
