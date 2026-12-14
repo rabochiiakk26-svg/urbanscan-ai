@@ -1,11 +1,12 @@
-"""Optional, password-protected architectural image editing for UrbanScan AI."""
+"""Optional, account-protected architectural image editing for UrbanScan AI."""
 import base64
 import hashlib
-import hmac
 import io
 import json
 
 import streamlit as st
+import urban_pages
+import portal
 from openai import OpenAI, APIError, AuthenticationError, RateLimitError
 from PIL import Image, ImageOps, ImageDraw
 from feature_text import text
@@ -22,7 +23,6 @@ TEXT = {
         "after": "Кейін — ЖИ концепциясы",
         "download": "Визуализацияны жүктеу (PNG)",
         "note": "Бұл ЖИ жасаған концептуалдық нұсқа, нақты құрылыс жобасы емес. Геометрия мен элементтер өзгеруі мүмкін.",
-        "code": "Алдымен дұрыс талдау кодын енгізіңіз.",
         "config": "Генерацияға қажетті сервер баптаулары жоқ.",
         "auth": "API кілтін немесе модельге рұқсатты тексеріңіз.",
         "quota": "API балансы немесе сұраныс лимитін тексеріңіз.",
@@ -39,7 +39,6 @@ TEXT = {
         "after": "После — концепция ИИ",
         "download": "Скачать визуализацию (PNG)",
         "note": "Это концептуальная визуализация ИИ, а не строительный проект. Геометрия и элементы могут измениться.",
-        "code": "Сначала введите правильный код доступа к анализу.",
         "config": "Не настроены серверные параметры генерации.",
         "auth": "Проверьте API-ключ и доступ к модели.",
         "quota": "Проверьте баланс API и лимиты запросов.",
@@ -56,7 +55,6 @@ TEXT = {
         "after": "After — AI concept",
         "download": "Download visualization (PNG)",
         "note": "AI-generated concept, not a construction design. Geometry and features may change.",
-        "code": "Enter the correct analysis access code first.",
         "config": "Image generation server settings are missing.",
         "auth": "Check the API key and model access.",
         "quota": "Check API balance and request limits.",
@@ -119,8 +117,9 @@ def compare_images(before, after, percent):
     return right
 
 
-def render_visualization(result, photo, lang, entered):
+def render_visualization(result, photo, lang):
     """Display only after valid analysis; do not charge on Streamlit reruns."""
+    if not urban_pages.require_account("image_generation"): return
     if not result or not result.get("is_urban") or not photo:
         return
     t = TEXT.get(lang, TEXT["KZ"])
@@ -132,7 +131,7 @@ def render_visualization(result, photo, lang, entered):
     if not recs:
         st.info(t["none"])
         return
-    identity = hashlib.sha256(photo + json.dumps(recs, ensure_ascii=False).encode("utf-8")).hexdigest()
+    identity = hashlib.sha256(portal.owner().encode() + photo + json.dumps(recs, ensure_ascii=False).encode("utf-8")).hexdigest()
     # Keep only one visualization per browser session; new inputs invalidate it.
     if st.session_state.get("urban_visualization_id") != identity:
         st.session_state["urban_visualization_id"] = identity
@@ -143,15 +142,12 @@ def render_visualization(result, photo, lang, entered):
         if st.button(t["button"], key="urban_visualization_generate_" + identity[:16], type="primary", use_container_width=True):
             try:
                 api_key = str(st.secrets.get("OPENAI_API_KEY", ""))
-                access_code = str(st.secrets.get("ANALYSIS_ACCESS_CODE", ""))
                 model = str(st.secrets.get("OPENAI_IMAGE_MODEL", MODEL))
             except (FileNotFoundError, KeyError):
-                api_key, access_code, model = "", "", MODEL
-            if not api_key or not access_code:
+                api_key, model = "", MODEL
+            if not api_key:
                 st.warning(t["config"])
-            elif not hmac.compare_digest(str(entered).encode(), access_code.encode()):
-                st.warning(t["code"])
-            else:
+            elif urban_pages.reserve_request("image"):
                 try:
                     with st.spinner(t["working"]):
                         generated = generate_visualization(photo, recs, api_key, model)
