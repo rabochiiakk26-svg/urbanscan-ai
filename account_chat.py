@@ -1,6 +1,5 @@
 """UrbanScan AI v4: navigation, profile, private chat history. Server-side only."""
 import base64
-import hmac
 import io
 import uuid
 from datetime import datetime, timezone
@@ -9,8 +8,9 @@ import streamlit as st
 from PIL import Image, ImageOps
 from openai import OpenAI
 import portal
+import urban_pages
 
-PAGES = ('home', 'analysis', 'account', 'about', 'team', 'architect')
+PAGES = ('home', 'analysis', 'visualization', 'report', 'account', 'about', 'team', 'architect')
 TEXT = {
     'architect': ('AI Architect', 'AI Architect', 'AI Architect'),
     'chat_sub': ('Сәулет және қалалық орта бойынша ЖИ көмекші', 'ИИ-помощник по архитектуре и городской среде', 'AI assistant for architecture and urban spaces'),
@@ -28,10 +28,8 @@ TEXT = {
     'welcome_chat': ('Сәлеметсіз бе! Сәулет, урбанистика немесе абаттандыру туралы сұрақ қойыңыз.', 'Здравствуйте! Задайте вопрос об архитектуре, урбанистике или благоустройстве.', 'Hello! Ask about architecture, urban design or landscaping.'),
     'placeholder': ('Сұрағыңызды жазыңыз...', 'Напишите ваш вопрос...', 'Write your question...'),
     'privacy': ('Сұрағыңыз бен соңғы диалог OpenAI-ға жіберіледі. Google арқылы кірсеңіз, сұрақ пен жауап Supabase-те автоматты сақталады. Құпия деректерді жазбаңыз.', 'Вопрос и недавний диалог передаются OpenAI. При входе через Google вопрос и ответ автоматически сохраняются в Supabase. Не вводите конфиденциальные данные.', 'Your question and recent dialogue go to OpenAI. When signed in with Google, questions and answers are saved automatically in Supabase. Do not enter secrets.'),
-    'guest_chat': ('Қонақ чаты тек осы сессияда сақталады.', 'Гостевой чат хранится только в текущей сессии.', 'Guest chat is kept only in this session.'),
-    'access': ('Талдауға арналған құпия код', 'Код доступа к анализу', 'Analysis access code'),
-    'wrong': ('Дұрыс кіру кодын енгізіңіз.', 'Введите правильный код доступа.', 'Enter the correct access code.'),
-    'limit': ('Осы сессиядағы 5 ЖИ сұранысының лимиті аяқталды.', 'Лимит 5 ИИ-запросов за эту сессию исчерпан.', 'The five-request session limit has been reached.'),
+    'examples': ('Сұрақ үлгілері', 'Примеры вопросов', 'Suggested questions'),
+    'examples_hint': ('Мысалды басып, сұрақты енгізу жолағына көшіріңіз. Жіберу батырмасын өзіңіз басасыз.', 'Нажмите на пример, чтобы вставить вопрос. Отправьте его самостоятельно.', 'Select an example to fill the input, then send it yourself.'),
     'attach': ('Соңғы аумақ талдауын контекст ретінде қосу', 'Использовать последний анализ территории как контекст', 'Use latest site analysis as context'),
     'thinking': ('ЖИ жауап дайындауда...', 'ИИ готовит ответ...', 'Preparing an answer...'),
     'api_fail': ('Жауап алынбады. API баптауларын, балансын және модельді тексеріңіз.', 'Ответ не получен. Проверьте настройки API, баланс и модель.', 'No answer received. Check API settings, balance and model.'),
@@ -47,15 +45,36 @@ def t(key):
     return TEXT[key][{'KZ':0,'RU':1,'EN':2}.get(st.session_state.get('lang'),0)]
 
 
+def select_language(lang):
+    if lang in ('KZ','RU','EN'):
+        st.session_state.lang=lang
+        st.session_state.pop('address_widget',None)
+        st.session_state.pop('nav_widget',None)
+
+
 def render_header(tr, set_page, change_language, languages):
     left, right = st.columns([3, 2])
     with left:
         st.markdown('<div class="brand">UrbanScan AI</div><div class="eyebrow">ARCHIQueens · АЖиОЗ-25-4</div>', unsafe_allow_html=True)
     with right:
         st.caption(tr('language'))
-        st.radio('KZ / RU / EN', languages, index=languages.index(st.session_state.lang), key='language_widget', horizontal=True, label_visibility='collapsed', on_change=change_language)
+        with st.container(key='v5_language'):
+            for column, lang in zip(st.columns(3),languages):
+                with column:
+                    st.button(lang, key='v5_lang_'+lang, type='primary' if st.session_state.lang==lang else 'secondary', use_container_width=True, on_click=select_language,args=(lang,))
     st.markdown('''<style>
     .st-key-mobile_nav {display:none;}
+    .stMain .block-container, [data-testid="stMain"] .block-container, .block-container {
+        background:rgba(245,240,235,.94)!important;
+    }
+    .st-key-v5_language button {border-radius:10px!important;min-height:40px;}
+    .st-key-v5_language button[kind="secondary"] {background:#FFFFFF!important;color:#641D32!important;border:1px solid #B98C65!important;}
+    .st-key-v5_language button[kind="secondary"] p {color:#641D32!important;}
+    .st-key-v5_language button[kind="primary"] {background:#641D32!important;color:#FFFFFF!important;border:1px solid #641D32!important;}
+    .st-key-v5_language button[kind="primary"] p {color:#FFFFFF!important;}
+    .st-key-v5_examples button {background:#FFFFFF!important;border:1px solid #D7BFA8!important;border-radius:12px!important;}
+    .st-key-v5_examples button p {color:#641D32!important;text-align:left!important;}
+
     [data-testid="stSidebar"] {background:#40101F!important;}
     [data-testid="stSidebar"] .urban-sidebar-brand {
         color:#FFFFFF!important;font-size:1.75rem;font-weight:750;
@@ -105,6 +124,8 @@ def render_header(tr, set_page, change_language, languages):
     icons = {
         'home': ':material/home:',
         'analysis': ':material/center_focus_strong:',
+        'visualization': ':material/image:',
+        'report': ':material/calculate:',
         'account': ':material/account_circle:',
         'about': ':material/info:',
         'team': ':material/group:',
@@ -112,7 +133,7 @@ def render_header(tr, set_page, change_language, languages):
     }
 
     def nav(page, prefix, full=False):
-        label = 'AI Architect' if page == 'architect' else tr(page)
+        label = urban_pages.t(page) if page in ('visualization','report') else ('AI Architect' if page == 'architect' else tr(page))
         st.button(
             label,
             icon=icons[page],
@@ -405,11 +426,15 @@ def chat_bubble(role, content, message_id):
                 st.markdown(content, unsafe_allow_html=False)
 
 
+def prefill_question(key, question):
+    st.session_state[key]=question
+
+
 def render_chat(current_input=None):
     uid=chat_scope(); thread=st.session_state.v4_thread
     st.title('✦ AI Architect'); st.caption(t('chat_sub')); st.caption(t('preliminary'))
     st.caption(t('privacy'))
-    if not uid: st.info(t('guest_chat'))
+    if not urban_pages.require_account('architect'): return
     st.button(t('new'),key='v4_new_chat',on_click=set_thread,args=(str(uuid.uuid4()),))
     pending=st.session_state.v4_pending
     if uid and pending:
@@ -426,13 +451,23 @@ def render_chat(current_input=None):
         return
     seen={r['id'] for r in rows}
     rows+= [r for r in pending if r['thread_id']==thread and r['id'] not in seen]
-    key=str(portal.secret('OPENAI_API_KEY')); code=str(portal.secret('ANALYSIS_ACCESS_CODE'))
+    key=str(portal.secret('OPENAI_API_KEY'))
     model=str(portal.secret('OPENAI_MODEL','gpt-5.4-mini'))
-    entered=st.text_input(t('access'),type='password',key='v4_chat_access')
     lang=st.session_state.get('lang','KZ')
-    latest=st.session_state.get('ai_results',{}).get(lang) if current_input is not None and st.session_state.get('ai_input')==current_input else None
+    latest=urban_pages.current_result(current_input)
     attach=st.checkbox(t('attach'),value=False,key='v4_chat_attach') if latest and latest.get('is_urban') else False
     chat_styles()
+    question_key='v4_chat_question_'+thread
+    examples = {
+        'KZ': ['Ауланы аз бюджетпен қалай жақсартуға болады?', 'Жаяу жүргіншілер жолына қандай материал қолайлы?', 'Аулаға қандай ағаштар мен өсімдіктер отырғызуға болады?', 'Қоғамдық кеңістікті қолжетімді ету үшін не істеу керек?', 'Демалыс аймағын қалай жобалауға болады?', 'Аумақтың қауіпсіздігін қалай жақсартуға болады?'],
+        'RU': ['Как улучшить двор с небольшим бюджетом?', 'Какие материалы подходят для пешеходных дорожек?', 'Какие деревья и растения посадить во дворе?', 'Как сделать общественное пространство доступнее?', 'Как спроектировать зону отдыха?', 'Как повысить безопасность территории?'],
+        'EN': ['How can I improve a courtyard on a small budget?', 'Which materials work well for pedestrian paths?', 'Which trees and plants suit a courtyard?', 'How can I make public spaces more accessible?', 'How should I design a seating and recreation area?', 'How can I improve site safety?'],
+    }[lang]
+    with st.container(key='v5_examples'):
+        with st.expander(t('examples'),expanded=not rows):
+            st.caption(t('examples_hint'))
+            for i, example in enumerate(examples):
+                st.button(example, key=f'v5_example_{thread}_{i}', use_container_width=True, disabled=bool(pending), on_click=prefill_question, args=(question_key,example))
     with st.container(border=True, key='urban_chat_panel'):
         messages = st.container(height=480, border=False, key='urban_chat_log')
         with messages:
@@ -441,15 +476,12 @@ def render_chat(current_input=None):
             for i, row in enumerate(rows):
                 chat_bubble('user', row['question'], i)
                 chat_bubble('assistant', row['answer'], i)
-        question=st.chat_input(t('placeholder'),max_chars=1500,key='v4_chat_question_'+thread,disabled=bool(uid and pending))
+        question=st.chat_input(t('placeholder'),max_chars=1500,key=question_key,disabled=bool(pending))
         if question and question.strip():
             # All new messages and status notices go into the log ABOVE the input.
             with messages:
-                if not key or not code: st.error(portal.t('not_ready'))
-                elif not hmac.compare_digest(entered.encode(),code.encode()): st.warning(t('wrong'))
-                elif st.session_state.get('v4_request_count',0)>=5: st.warning(t('limit'))
-                else:
-                    st.session_state.v4_request_count=st.session_state.get('v4_request_count',0)+1
+                if not key: st.error(portal.t('not_ready'))
+                elif urban_pages.reserve_request('chat'):
                     question=question.strip()
                     chat_bubble('user', question, len(rows))
                     try:
