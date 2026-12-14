@@ -9,7 +9,7 @@ from PIL import Image, ImageOps
 from openai import OpenAI
 import portal
 from account_cards import account_cards
-import urban_workspace
+import workspace as urban_workspace
 import urban_pages
 
 PAGES = ('home', 'analysis', 'visualization', 'report', 'account', 'about', 'team', 'architect', 'materials', 'gallery')
