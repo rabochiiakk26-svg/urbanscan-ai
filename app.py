@@ -11,6 +11,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from translations import LANGUAGES, TRANSLATIONS
 import portal
 import account_chat
+import urban_pages
 
 st.set_page_config(page_title="UrbanScan AI", page_icon="🏙️", layout="wide")
 
@@ -482,6 +483,8 @@ def home_page():
     render_home_features(tile, tiles, number)
 
 def analysis_page():
+    if not urban_pages.require_account("analysis_page"):
+        return
     st.title(tr("analysis"))
     st.write(tr("analysis_intro"))
     st.info(tr("stage_note"))
@@ -557,6 +560,8 @@ header()
 {
     "home": home_page,
     "analysis": analysis_page,
+    "visualization": lambda: urban_pages.render_visualization_page(current_input(), set_page),
+    "report": lambda: urban_pages.render_report_page(tr, current_input(), set_page),
     "account": lambda: account_chat.render_account(tr, set_page),
     "about": about_page,
     "team": team_page,
