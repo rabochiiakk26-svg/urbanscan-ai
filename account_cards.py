@@ -31,52 +31,64 @@ def _icon(value, text):
 
 
 CSS = '''<style>
-[class*="st-key-account_cards_panel_"] [data-testid="stButton"] button {
-    width:100%!important; min-height:124px!important; height:auto!important;
+/* Only personal-account cards, not the main menu. */
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button {
+    width:100%!important; min-height:144px!important; height:auto!important;
     background:var(--f-card,#fff)!important;
     color:var(--f-text,#40101F)!important;
     border:1px solid var(--f-border,#e8dfe1)!important;
-    border-radius:20px!important; padding:18px!important;
+    border-radius:20px!important; padding:22px 24px!important;
     display:flex!important; flex-direction:column!important;
-    align-items:flex-start!important; justify-content:center!important;
-    text-align:left!important; gap:10px!important;
-    white-space:normal!important; box-shadow:0 3px 14px #17102d0a!important;
-    transition:border-color .15s,box-shadow .15s!important;
+    align-items:flex-start!important; justify-content:flex-start!important;
+    text-align:left!important; white-space:normal!important;
+    box-shadow:0 3px 14px #40101F0a!important;
 }
-[class*="st-key-account_cards_panel_"] [data-testid="stButton"] button > div {
-    white-space:normal!important; max-width:100%!important;
-    text-align:left!important; overflow:visible!important;
+/* Streamlit 1.52 nests icon and text in DynamicButtonLabel. */
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button > div,
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button [data-has-shortcut] {
+    display:flex!important; flex-direction:column!important;
+    align-items:flex-start!important; justify-content:flex-start!important;
+    gap:12px!important; width:100%!important; min-width:0!important;
+    max-width:100%!important; white-space:normal!important;
+    overflow:visible!important; text-align:left!important;
 }
-[class*="st-key-account_cards_panel_"] [data-testid="stButton"] button p {
-    font-size:1.02rem!important; font-weight:650!important;
-    text-align:left!important; line-height:1.4!important;
-    color:inherit!important; white-space:normal!important;
-    overflow-wrap:anywhere!important;
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {
+    width:100%!important; min-width:0!important;
+    white-space:normal!important; text-align:left!important;
 }
-[class*="st-key-account_cards_panel_"] [data-testid="stButton"] button [data-testid="stIconMaterial"],
-[class*="st-key-account_cards_panel_"] [data-testid="stButton"] button .material-symbols-rounded {
-    font-size:32px!important; color:var(--f-primary,#641D32)!important;
-    line-height:1!important;
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button p {
+    font-size:1.15rem!important; font-weight:650!important;
+    line-height:1.35!important; text-align:left!important;
+    margin:0!important; padding:0!important;
+    color:var(--f-text,#40101F)!important; white-space:normal!important;
+    overflow-wrap:anywhere!important; text-overflow:clip!important;
 }
-[class*="st-key-account_cards_panel_"] [data-testid="stButton"] button:hover,
-[class*="st-key-account_cards_panel_"] [data-testid="stButton"] button[kind="primary"] {
-    border:2px solid var(--f-primary,#641D32)!important;
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button [data-testid="stIconMaterial"],
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button .material-symbols-rounded,
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button [data-has-shortcut] > span:first-child {
+    font-size:34px!important; color:var(--f-primary,#641D32)!important;
+    line-height:1!important; width:auto!important; height:auto!important;
+    flex-shrink:0!important; white-space:nowrap!important;
+}
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button:hover,
+.stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button[kind="primary"] {
+    border-color:var(--f-primary,#641D32)!important;
     background:var(--f-card,#fff)!important;
     color:var(--f-text,#40101F)!important;
-    box-shadow:0 0 0 2px color-mix(in srgb,var(--f-primary,#641D32) 12%,transparent)!important;
+    box-shadow:0 0 0 1px var(--f-primary,#641D32)!important;
 }
 @media(max-width:700px){
-    [class*="st-key-account_cards_panel_"] [data-testid="stHorizontalBlock"] {
+    .stMain [class*="st-key-account_cards_panel_"] [data-testid="stHorizontalBlock"] {
         flex-direction:row!important; flex-wrap:nowrap!important; gap:10px!important;
     }
-    [class*="st-key-account_cards_panel_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    .stMain [class*="st-key-account_cards_panel_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
         flex:1 1 0!important; width:0!important; min-width:0!important;
     }
-    [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button {
-        padding:12px!important; min-height:116px!important;
+    .stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button {
+        padding:14px!important; min-height:132px!important;
     }
-    [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button p {
-        font-size:.86rem!important;
+    .stMain [class*="st-key-account_cards_panel_"] [data-testid="stButton"] button p {
+        font-size:.94rem!important;
     }
 }
 </style>'''
