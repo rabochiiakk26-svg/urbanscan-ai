@@ -8,9 +8,10 @@ import streamlit as st
 from PIL import Image, ImageOps
 from openai import OpenAI
 import portal
+import urban_workspace
 import urban_pages
 
-PAGES = ('home', 'analysis', 'visualization', 'report', 'account', 'about', 'team', 'architect')
+PAGES = ('home', 'analysis', 'visualization', 'report', 'account', 'about', 'team', 'architect', 'materials', 'gallery')
 TEXT = {
     'architect': ('AI Architect', 'AI Architect', 'AI Architect'),
     'chat_sub': ('Сәулет және қалалық орта бойынша ЖИ көмекші', 'ИИ-помощник по архитектуре и городской среде', 'AI assistant for architecture and urban spaces'),
@@ -290,7 +291,7 @@ def render_account(tr,set_page):
             st.text(str(st.user.get('name') or st.user.get('email') or 'Google'))
             st.caption(str(st.user.get('email') or ''))
             if st.button(portal.t('logout'),key='v4_logout'): st.logout()
-        sections=('profile','history','chat_history','support')
+        sections=('profile','projects','images','achievements','notes','history','chat_history','support')
     else:
         st.info(portal.t('guest_desc'))
         if st.button(portal.t('login'),key='v4_login',type='primary',use_container_width=True):
@@ -298,9 +299,11 @@ def render_account(tr,set_page):
             else: st.warning(portal.t('not_ready'))
         st.button(portal.t('continue'),key='v4_guest',on_click=set_page,args=('analysis',))
         sections=('history','chat_history','support')
-    label=lambda k: t(k) if k in TEXT else portal.t(k)
-    selected=st.radio(portal.t('account'),sections,format_func=label,key='v4_account_tab_'+('member' if uid else 'guest'),horizontal=True,label_visibility='collapsed')
+    label=lambda k: urban_workspace.tr(k) if k in ('projects','images','achievements','notes') else (t(k) if k in TEXT else portal.t(k))
+    selected=st.selectbox(portal.t('account'),sections,format_func=label,key='v4_account_tab_'+('member' if uid else 'guest'))
     if selected=='profile' and uid:
+        urban_workspace.render_profile()
+        st.divider()
         st.caption(t('avatar_note'))
         upload=st.file_uploader(t('avatar'),type=['jpg','jpeg','png'],key='v4_avatar_upload')
         if upload:
@@ -314,6 +317,10 @@ def render_account(tr,set_page):
         if data and st.button(t('avatar_remove'),key='v4_avatar_remove'):
             try: save_avatar(uid,None); st.rerun()
             except Exception: st.error(portal.t('db_error'))
+    elif selected=='projects' and uid: urban_workspace.render_projects()
+    elif selected=='images' and uid: urban_workspace.render_images()
+    elif selected=='achievements' and uid: urban_workspace.render_achievements()
+    elif selected=='notes' and uid: urban_workspace.render_notes()
     elif selected=='history': portal.render_history(tr,set_page)
     elif selected=='chat_history': render_chat_history(set_page)
     elif selected=='support': portal.render_support()
@@ -457,6 +464,13 @@ def render_chat(current_input=None):
     latest=urban_pages.current_result(current_input)
     attach=st.checkbox(t('attach'),value=False,key='v4_chat_attach') if latest and latest.get('is_urban') else False
     chat_styles()
+    if st.session_state.get('urban_dark',False):
+        st.markdown("""<style>
+        .st-key-urban_chat_panel,.st-key-urban_chat_log{background:#30232A!important;border-color:#614954!important;}
+        .st-key-urban_chat_log [class*="st-key-urban_assistant_"] [data-testid="stChatMessage"]{background:#392B32!important;color:#F6EBE2!important;border-color:#614954!important;}
+        .st-key-urban_chat_log [class*="st-key-urban_assistant_"] [data-testid="stChatMessageContent"] *{color:#F6EBE2!important;}
+        .st-key-urban_chat_panel [data-testid="stChatInput"],.st-key-urban_chat_panel [data-testid="stChatInput"] textarea{background:#392B32!important;color:#F6EBE2!important;}
+        </style>""",unsafe_allow_html=True)
     question_key='v4_chat_question_'+thread
     examples = {
         'KZ': ['Ауланы аз бюджетпен қалай жақсартуға болады?', 'Жаяу жүргіншілер жолына қандай материал қолайлы?', 'Аулаға қандай ағаштар мен өсімдіктер отырғызуға болады?', 'Қоғамдық кеңістікті қолжетімді ету үшін не істеу керек?', 'Демалыс аймағын қалай жобалауға болады?', 'Аумақтың қауіпсіздігін қалай жақсартуға болады?'],
