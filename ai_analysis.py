@@ -1,11 +1,10 @@
 """UrbanScan AI: live photo analysis, with no invented results."""
 import base64
-import hmac
-import hashlib
 import json
-from pathlib import Path
 from html import escape
 import streamlit as st
+import portal
+import urban_pages
 from openai import OpenAI, APIError, AuthenticationError, RateLimitError
 from pydantic import BaseModel
 
@@ -105,30 +104,29 @@ def render_pretty_list(title, items, lang, tr, mode="issue"):
 
 def render_ai_analysis(tr, current_input, tile, tiles, number):
     """Render the real analysis controls/results inside the existing analysis page."""
+    if not urban_pages.require_account('analysis'): return
+    uid=portal.owner()
     lang = st.session_state.lang
     photo = st.session_state.preview_bytes
     address = st.session_state.address_value.strip()
-    if st.session_state.get("ai_input") != current_input:
+    if st.session_state.get("ai_input") != current_input or st.session_state.get("ai_owner") != uid:
+        st.session_state.ai_owner=uid
         st.session_state.ai_input = current_input
         st.session_state.ai_results = {}
     results = st.session_state.setdefault("ai_results", {})
     try:
         api_key = str(st.secrets.get("OPENAI_API_KEY", ""))
-        access_code = str(st.secrets.get("ANALYSIS_ACCESS_CODE", ""))
         model = str(st.secrets.get("OPENAI_MODEL", MODEL))
     except (FileNotFoundError, KeyError):
-        api_key, access_code, model = "", "", MODEL
+        api_key, model = "", MODEL
 
     st.caption(tr("ai_consent"))
-    entered = st.text_input(tr("ai_access"), type="password", key="ai_access_widget")
     if st.button(tr("submit"), key="live_analysis", type="primary", use_container_width=True):
         if photo is None or current_input is None:
             st.warning(tr("need_photo"))
-        elif not api_key or not access_code:
+        elif not api_key:
             st.warning(tr("ai_not_configured"))
-        elif not hmac.compare_digest(entered.encode(), access_code.encode()):
-            st.warning(tr("ai_wrong_code"))
-        elif lang not in results:
+        elif lang not in results and urban_pages.reserve_request("analysis"):
             try:
                 with st.spinner(tr("ai_working")):
                     results[lang] = assess_photo(photo, address, lang, api_key, model)
@@ -159,20 +157,16 @@ def render_ai_analysis(tr, current_input, tile, tiles, number):
         tiles([tile(tr(k), result[k]["evidence"],
                     number(f"{result[k]['score']}/100" if result[k]["score"] is not None else "—"))
                for k in CRITERIA])
-        from urban_tools import render_radar, render_budget
-        identity = hashlib.sha256(photo + json.dumps(result, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+        from urban_tools import render_radar
         render_radar(result, lang, tr)
         tiles([tile(tr("description"), result["description"])], "two")
         st.markdown(RESULT_CARD_CSS, unsafe_allow_html=True)
         render_pretty_list(tr("issues"), result["issues"], lang, tr)
         render_pretty_list(tr("recommendations"), result["recommendations"], lang, tr, mode="recommend")
         st.caption(tr("limits"))
-        from image_generator import render_visualization
-        render_visualization(result, photo, lang, entered)
-        render_budget(lang, identity)
+        st.button(urban_pages.t('visualization'), key='v5_open_visualization', icon=':material/image:', use_container_width=True, on_click=lambda: st.session_state.update(page='visualization'))
+        st.button(urban_pages.t('report'), key='v5_open_report', icon=':material/calculate:', use_container_width=True, on_click=lambda: st.session_state.update(page='report'))
         st.button("✦ AI Architect", key="open_architect_from_analysis",
                   use_container_width=True, on_click=lambda: st.session_state.update(page="architect"))
     from portal import save_result
     save_result(result, lang, current_input)
-    from pdf_report import render_pdf_download
-    render_pdf_download(result, photo, address, lang, tr)
