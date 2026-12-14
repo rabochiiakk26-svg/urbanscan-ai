@@ -269,3 +269,37 @@ def render_materials():
 from materials_library import render_materials
 from notes_board import render_notes
 from my_projects import render_projects, render_achievements
+def tr(key):
+    labels = {
+        "projects": L(
+            "Менің жобаларым",
+            "Мои проекты",
+            "My projects"
+        ),
+        "images": L(
+            "Менің визуализацияларым",
+            "Мои визуализации",
+            "My visualizations"
+        ),
+        "achievements": L(
+            "Жетістіктерім",
+            "Мои достижения",
+            "My achievements"
+        ),
+        "notes": L(
+            "Жеке блокнот",
+            "Личный блокнот",
+            "Personal notebook"
+        ),
+        "materials": L(
+            "Материалдар кітапханасы",
+            "Библиотека материалов",
+            "Materials library"
+        ),
+        "gallery": L(
+            "Галерея",
+            "Галерея",
+            "Gallery"
+        )
+    }
+    return labels.get(key, key)
