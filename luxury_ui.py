@@ -3,9 +3,10 @@ from pathlib import Path
 from html import escape
 import base64
 import streamlit as st
+import urban_workspace as workspace
 from home_features import STEPS, FEATURES, ICONS
 
-PAGES = ('home','analysis','visualization','report','account','about','team','architect')
+PAGES = ('home','analysis','visualization','report','account','about','team','architect','materials','gallery')
 LABELS = {
  'home': ('Басты бет','Главная','Home'), 'analysis': ('Талдау','Анализ','Analysis'),
  'visualization': ('Визуализация','Визуализация','Visualization'), 'report': ('Бюджет және есеп','Бюджет и отчёт','Budget & report'),
@@ -40,7 +41,7 @@ def idx():
     return {'KZ':0,'RU':1,'EN':2}.get(st.session_state.get('lang','KZ'),0)
 
 def txt(key):
-    return LABELS[key][idx()]
+    return workspace.tr(key) if key in ('materials','gallery') else LABELS[key][idx()]
 
 def e(s):
     return escape(str(s),quote=True)
@@ -56,6 +57,7 @@ def set_language(lang):
 
 def inject_styles():
     st.markdown(CSS,unsafe_allow_html=True)
+    st.markdown(RESPONSIVE + (DARK if st.session_state.get('urban_dark',False) else ''),unsafe_allow_html=True)
     photo=Path(__file__).resolve().parent/'assets'/'background.jpg'
     try:
         if photo.stat().st_size > 12*1024*1024:
@@ -66,18 +68,33 @@ def inject_styles():
     st.markdown('<style>.lux-hero{background-image:linear-gradient(90deg,#40101f 0%,rgba(64,16,31,.94) 35%,rgba(64,16,31,.46) 72%,rgba(64,16,31,.27)),url(data:image/jpeg;base64,'+data+')!important;background-size:cover!important;background-position:center!important;}</style>',unsafe_allow_html=True)
 
 
+def toggle_theme():
+    st.session_state.urban_dark=not st.session_state.get('urban_dark',False)
+
+NAV_ORDER=('home','analysis','visualization','report','materials','gallery','about','team','account','architect')
+NAV_ICONS.update({'materials':'construction','gallery':'collections'})
+
+def nav_buttons(set_page,prefix):
+    for page in NAV_ORDER:
+        st.button(txt(page),icon=':material/'+NAV_ICONS[page]+':',key=prefix+page,type='primary' if st.session_state.get('page','home')==page else 'secondary',on_click=set_page,args=(page,),use_container_width=prefix=='mobile_v6_')
+
 def render_header(tr,set_page,languages):
-    # Apply after app.py's original CSS, so that the old full-page photo is replaced.
     inject_styles()
+    with st.sidebar:
+        with st.container(key='lux_mobile'):
+            st.markdown('<div class="lux-brand">'+LOGO+'<div class="lux-wordmark">UrbanScan AI</div></div>',unsafe_allow_html=True)
+            st.caption(workspace.tr('menu'))
+            nav_buttons(set_page,'mobile_v6_')
     with st.container(key='lux_header'):
         with st.container(horizontal=True,horizontal_alignment='distribute',vertical_alignment='center',key='lux_brandrow'):
             st.markdown('<div class="lux-brand">'+LOGO+'<div><div class="lux-wordmark">UrbanScan AI</div><div class="lux-brandline">ARCHIQueens · АЖиОЗ-25-4</div></div></div>',unsafe_allow_html=True)
             with st.container(horizontal=True,width='content',gap=None,key='lux_language'):
                 for lang in languages:
                     st.button(lang,key='lux_lang_'+lang,type='primary' if st.session_state.get('lang','KZ')==lang else 'secondary',on_click=set_language,args=(lang,))
+                st.button(workspace.tr('light' if st.session_state.get('urban_dark',False) else 'dark'),key='lux_theme',icon=':material/'+('light_mode' if st.session_state.get('urban_dark',False) else 'dark_mode')+':',on_click=toggle_theme)
         with st.container(horizontal=True,gap=None,key='lux_nav'):
-            for page in ('home','analysis','visualization','report','about','team','account','architect'):
-                st.button(txt(page),icon=':material/'+NAV_ICONS[page]+':',key='lux_nav_'+page,type='primary' if st.session_state.get('page','home')==page else 'secondary',on_click=set_page,args=(page,))
+            nav_buttons(set_page,'lux_nav_')
+        st.markdown('<div class="lux-mobile-hint">☰ '+e(workspace.tr('menu'))+' — UrbanScan AI</div>',unsafe_allow_html=True)
 
 
 def section(n,title,subtitle):
@@ -176,4 +193,23 @@ CSS = """<style>
 @media(max-width:900px){.lux-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.lux-hero{grid-template-columns:1fr;gap:1.2rem;min-height:0;}.lux-criteria-grid{grid-template-columns:repeat(4,minmax(0,1fr));}.st-key-lux_header{padding:.9rem!important;}}
 @media(max-width:560px){.block-container,[data-testid="stMain"] .block-container{padding:2rem .85rem!important;}.lux-grid{grid-template-columns:1fr;}.lux-criteria-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.lux-hero{padding:1.25rem;}.lux-hero h1{font-size:2.65rem!important;}.lux-wordmark{font-size:1.35rem;}.lux-brandline{font-size:.6rem;}.lux-brand svg{width:34px;height:34px;}.st-key-lux_nav button{font-size:.78rem!important;padding:.32rem .45rem!important;min-height:40px!important;}.lux-feature{gap:.8rem;}}
 @media(prefers-reduced-motion:reduce){.stButton button,.tile{transition:none!important;transform:none!important;}}
+</style>"""
+
+RESPONSIVE = """<style>
+.block-container,[data-testid="stMain"] .block-container{max-width:none!important;width:100%!important;padding:2.7rem clamp(.8rem,2vw,2.2rem) 2rem!important;}
+.lux-mobile-hint{display:none;color:#F0CFAD;font-size:.85rem;}
+.st-key-lux_nav button[kind="primary"] p,.st-key-lux_language button[kind="primary"] p{color:#40101F!important;}
+@media(min-width:1001px){[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"]{display:none!important;}}
+@media(max-width:1000px){.st-key-lux_nav{display:none!important;}.lux-mobile-hint{display:block;}[data-testid="stToolbar"],[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"],[data-testid="stSidebarCollapseButton"]{visibility:visible!important;}[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"]{display:flex!important;opacity:1!important;}[data-testid="stSidebar"]{background:#40101F!important;}.st-key-lux_mobile button{background:#552033!important;color:#FFF8F0!important;border:1px solid #815061!important;text-align:left!important;}.st-key-lux_mobile button p,.st-key-lux_mobile button span,.st-key-lux_mobile [data-testid="stCaptionContainer"] p{color:#FFF8F0!important;}.st-key-lux_mobile button[kind="primary"]{background:#E3BC92!important;color:#40101F!important;}.st-key-lux_mobile button[kind="primary"] p,.st-key-lux_mobile button[kind="primary"] span{color:#40101F!important;}.block-container,[data-testid="stMain"] .block-container{padding:3rem .8rem 1.5rem!important;}}
+</style>"""
+DARK = """<style>
+:root{--lux-paper:#20181C;--lux-ink:#F6EBE2;--lux-line:#614954;--lux-deep:#F5E4D4;--sand:#20181C;--deep:#F5E4D4;--wine:#E3B58F;}
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stHeader"]{background:#20181C!important;color:#F6EBE2!important;}
+.stMain h1,.stMain h2,.stMain h3,.stMain [data-testid="stMarkdownContainer"] p,.stMain [data-testid="stWidgetLabel"] p,.stMain [data-testid="stCaptionContainer"] p,.stMain [data-testid="stText"],.stMain [data-testid="stMetricValue"],.stMain [data-testid="stMetricLabel"]{color:#F6EBE2!important;}
+.lux-card,.tile,.lux-criteria,[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stFileUploaderDropzone"],.placeholder{background:#30232A!important;color:#F6EBE2!important;border-color:#614954!important;}
+.lux-card h3,.lux-card p,.tile p,.lux-criterion,.lux-section p,.lux-note,.lux-criteria h3{color:#F6EBE2!important;}.lux-note,.lux-icon{background:#392B32!important;}.lux-cardtop svg,.lux-icon svg,.lux-criterion svg,.lux-num,.lux-index{color:#E3B58F!important;}
+[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]>div,[data-baseweb="popover"],[role="listbox"],[role="option"]{background:#30232A!important;color:#F6EBE2!important;}input,textarea,[data-baseweb="select"] *{color:#F6EBE2!important;}input::placeholder,textarea::placeholder{color:#C8B5BC!important;}
+.stMain button[kind="secondary"],.stMain button[kind="secondaryFormSubmit"]{background:#392B32!important;color:#F6EBE2!important;border-color:#815061!important;}.stMain button[kind="secondary"] p,.stMain button[kind="secondaryFormSubmit"] p{color:inherit!important;}.st-key-lux_nav button[kind="secondary"],.st-key-lux_language button[kind="secondary"]{background:transparent!important;}
+.st-key-urban_chat_panel,.st-key-urban_chat_log{background:#30232A!important;}.st-key-urban_chat_log [data-testid="stChatMessage"]{background:#392B32!important;color:#F6EBE2!important;}.st-key-v5_examples button{background:#392B32!important;}
+[data-testid="stFileUploaderDropzoneInstructions"] > div::before{color:#F6EBE2!important;}.stMain [data-testid="stAlert"] p{color:#40101F!important;} .st-key-lux_nav button[kind="primary"] p,.st-key-lux_language button[kind="primary"] p{color:#40101F!important;} .lux-hero p{color:#FFF3E9!important;}
 </style>"""
