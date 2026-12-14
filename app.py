@@ -11,6 +11,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from translations import LANGUAGES, TRANSLATIONS
 import portal
 import account_chat
+import luxury_ui
 import urban_pages
 
 st.set_page_config(page_title="UrbanScan AI", page_icon="🏙️", layout="wide")
@@ -459,28 +460,14 @@ def criteria_cards(results=False):
 
 
 def header():
-    account_chat.render_header(tr, set_page, change_language, LANGUAGES)
-
-
-
+    luxury_ui.render_header(tr, set_page, LANGUAGES)
 
 
 def home_page():
-    st.markdown(f'<section class="hero"><div><div class="eyebrow">{escape(tr("edition"))}</div><h1>{escape(tr("hero_title"))}</h1><p>{escape(tr("hero_text"))}</p></div>{city_art()}</section>', unsafe_allow_html=True)
-    st.markdown('<div style="height: 24px;"></div>', unsafe_allow_html=True)
-    first, second = st.columns(2)
-    with first:
-        st.button(tr("cta"), key="home_start", type="primary", use_container_width=True,
-                  on_click=set_page, args=("analysis",))
-    with second:
-        st.button(tr("learn"), key="home_method", use_container_width=True,
-                  on_click=set_page, args=("about",))
-    st.caption(tr("stage_note"))
-    st.header(tr("criteria"))
-    st.write(tr("criteria_intro"))
-    criteria_cards()
-    from home_features import render_home_features
-    render_home_features(tile, tiles, number)
+    luxury_ui.render_home(tr, set_page)
+
+
+
 
 def analysis_page():
     if not urban_pages.require_account("analysis_page"):
