@@ -300,7 +300,7 @@ def render_account(tr,set_page):
         st.button(portal.t('continue'),key='v4_guest',on_click=set_page,args=('analysis',))
         sections=('history','chat_history','support')
     label=lambda k: urban_workspace.tr(k) if k in ('projects','images','achievements','notes') else (t(k) if k in TEXT else portal.t(k))
-    selected=st.selectbox(portal.t('account'),sections,format_func=label,key='v4_account_tab_'+('member' if uid else 'guest'))
+    selected=account_cards(portal.t('account'),sections,format_func=label,key='v4_account_tab_'+('member' if uid else 'guest'))
     if selected=='profile' and uid:
         urban_workspace.render_profile()
         st.divider()
