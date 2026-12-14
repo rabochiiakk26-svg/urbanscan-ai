@@ -97,8 +97,19 @@ def db(method, table, params=None, payload=None):
     if not key or key.startswith('sb_publishable_'):
         log.error('URBAN_DB: missing secret key or publishable key used instead')
         raise ValueError('Database secret key required')
-    if table not in {'urban_history', 'urban_support', 'urban_profiles',
-                     'urban_chat_threads', 'urban_chat_messages'}:
+    if table not in {
+        'urban_history',
+        'urban_support',
+        'urban_profiles',
+        'urban_chat_threads',
+        'urban_chat_messages',
+        'urban_v6_profiles',
+        'urban_v6_projects',
+        'urban_v6_notes',
+        'urban_v6_visuals',
+        'urban_v6_likes',
+        'urban_v6_like_counts'
+    }:
         raise ValueError('Unknown database table')
     headers = {'apikey': key, 'Content-Type': 'application/json', 'Prefer': 'return=minimal'}
     if not key.startswith('sb_secret_'):
