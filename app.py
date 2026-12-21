@@ -12,6 +12,7 @@ from translations import LANGUAGES, TRANSLATIONS
 import portal
 import account_chat
 import luxury_ui
+import visual_intro
 import community_gallery
 import urban_workspace
 import material_library
@@ -556,7 +557,7 @@ header()
 {
     "home": home_page,
     "analysis": analysis_page,
-    "visualization": lambda: urban_pages.render_visualization_page(current_input(), set_page),
+    "visualization": lambda: visual_intro.render_visualization_page(current_input(), set_page),
     "report": lambda: urban_pages.render_report_page(tr, current_input(), set_page),
     "account": lambda: account_chat.render_account(tr, set_page),
     "about": about_page,
