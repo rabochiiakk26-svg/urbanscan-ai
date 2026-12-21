@@ -79,7 +79,7 @@ def toggle_drawer():
 
 def render_header(tr,set_page,languages):
     inject_styles()
-     st.markdown("""
+    st.markdown("""
     <style>
 
     /* Жоғарғы мәзір */
