@@ -99,6 +99,8 @@ def db(method, table, params=None, payload=None):
         raise ValueError('Database secret key required')
     if table not in {
                 'urban_public_analyses',
+                'urban_analysis_votes',
+        'urban_analysis_counts',
         'urban_history',
         'urban_support',
         'urban_profiles',
