@@ -100,6 +100,7 @@ def render_header(tr,set_page,languages):
 /* Басты баннер */
 .lux-hero {
     grid-template-columns: 1fr !important;
+    background-position: center calc(50% - 30px) !important;
 }
     /* Жоғарғы мәзір */
     .st-key-lux_nav {
