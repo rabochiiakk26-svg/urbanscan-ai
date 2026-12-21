@@ -98,10 +98,11 @@ def render_header(tr,set_page,languages):
         transition: all 0.3s ease !important;
     }
 
-    .st-key-lux_nav button p {
-        color: #FFFFFF !important;
-        font-weight: 500 !important;
-    }
+  .st-key-lux_nav button p {
+    color: #641D32 !important;
+    font-weight: 600 !important;
+    font-size: 15px !important;
+}
 
     /* Курсорды апарған кезде */
     .st-key-lux_nav button:hover {
