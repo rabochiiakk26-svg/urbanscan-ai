@@ -6,8 +6,8 @@ import portal
 V='urban_v6_visuals'
 A='urban_public_analyses'
 H='urban_history'
-LIKES='urban_v6_likes'
-COUNTS='urban_v6_like_counts'
+VOTES='urban_analysis_votes'
+COUNTS='urban_analysis_counts'
 KEYS=('green','access','comfort','safety')
 
 def t(k,r,e):
@@ -23,43 +23,6 @@ def scores(result):
         if type(v) in (float,int) and 0<=v<=100:
             out[k]=v
     return out
-
-def show_scores(values):
-    labels=[t('Көгалдандыру','Озеленение','Greenery'),t('Қолжетімділік','Доступность','Access'),
-            t('Жайлылық','Комфорт','Comfort'),t('Қауіпсіздік','Безопасность','Safety')]
-    for key,label in zip(KEYS,labels):
-        val=values.get(key)
-        st.caption(label+' · '+('—' if val is None else str(val)+'/100'))
-        if val is not None:
-            st.progress(float(val)/100)
-
-def photo(row):
-    try:
-        st.image(base64.b64decode(row['image_b64']),use_container_width=True)
-    except Exception:
-        st.warning(t('Сурет ашылмады','Изображение недоступно','Image unavailable'))
-        return False
-    return True
-
-def likes(rows,uid):
-    ids='in.('+','.join(str(r['id']) for r in rows)+')'
-    try:
-        counts={r['visual_id']:r['total'] for r in get(COUNTS,'visual_id,total',visual_id=ids)}
-        mine={r['visual_id'] for r in get(LIKES,'visual_id',visual_id=ids,owner_id='eq.'+uid)} if uid else set()
-        return counts,mine
-    except Exception:
-        st.caption(t('Лайктар уақытша қолжетімсіз.','Лайки временно недоступны.','Likes are unavailable.'))
-        return None
-
-def like_button(uid,rid,data):
-    counts,mine=data
-    if st.button(('♥ ' if rid in mine else '♡ ')+str(counts.get(rid,0)),key='cg_like_'+rid,disabled=not uid) and uid:
-        if get(V,'id',id='eq.'+rid,published='eq.true'):
-            if rid in mine:
-                portal.db('DELETE',LIKES,{'visual_id':'eq.'+rid,'owner_id':'eq.'+uid})
-            else:
-                portal.db('POST',LIKES,payload={'visual_id':rid,'owner_id':uid})
-        st.rerun()
 
 def page(table,fields,scope,uid,**filters):
     key='cg_p_'+scope+'_'+str(uid)
@@ -77,107 +40,241 @@ def page(table,fields,scope,uid,**filters):
             st.session_state[key]=n+1
             st.rerun()
     if not rows:
-        st.info(t('Бұл бөлімде әзірге жұмыс жоқ.','В этом разделе пока нет работ.','No items in this section yet.'))
+        st.info(t('Әзірге талдау жоқ.','Пока нет анализов.','No analyses yet.'))
     return rows[:6]
 
-def feed(uid,visual):
-    rows=(page(V,'id,title,image_b64,created_at','v',uid,published='eq.true') if visual else
-          page(A,'id,title,summary,scores,created_at','a',uid))
+from pathlib import Path
+from html import escape
+
+STYLE="""<style>
+.cgcover{background-color:#40101f;background-size:cover;background-position:center 52%;padding:clamp(24px,4vw,66px);border-radius:20px;min-height:235px;display:flex;flex-direction:column;justify-content:center}
+.cgcover strong{font:500 clamp(33px,4vw,76px)/1.1 Georgia,serif;color:#fff!important;letter-spacing:-.035em}
+.cgcover span{color:#f4e8da!important;font:16px/1.55 Arial,sans-serif;max-width:460px;margin-top:16px}
+.st-key-cg_tabs{gap:10px!important;flex-wrap:wrap!important;margin:8px 0}
+.stApp .st-key-cg_tabs button,.stApp .st-key-cg_empty button{border-radius:28px!important;border:1px solid #b98c6566!important;padding:10px 20px!important;transition:transform .2s}
+.stApp .st-key-cg_tabs button:hover,.st-key-cg_empty button:hover{transform:translateY(-2px)}
+.stApp .st-key-cg_tabs button[kind=secondary]{background:#fffaf5!important;color:#641d32!important}
+.stApp .st-key-cg_tabs button[kind=primary],.stApp .st-key-cg_empty button{background:#641d32!important;color:white!important}
+.stApp :is(.st-key-cg_tabs,.st-key-cg_empty) button :is(p,span){color:inherit!important}
+.st-key-cg_empty,.stApp [class*="st-key-cgcard_"]{background:var(--f-card,#fffaf6);border:1px solid #b98c6559!important;border-radius:20px!important;padding:clamp(16px,2vw,32px);box-shadow:0 8px 28px #40101f09}
+.cgphotos{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;height:clamp(220px,18vw,320px)}
+.cgphotos div{background-size:cover;background-position:center;border-radius:12px;background-color:#b98c6544}
+.cgphotos div:nth-child(2){margin-top:22px}.cgphotos div:last-child{margin-bottom:22px}
+.cgname{font:600 24px/1.25 Georgia,serif;overflow-wrap:anywhere}
+.st-key-cg_empty .cgname{font-size:clamp(25px,2.2vw,40px);max-width:580px}
+.cgbody{max-width:540px;line-height:1.6;margin:13px 0;opacity:.86}
+[class*="st-key-cgcard_"] img{border-radius:14px}
+[class*="st-key-cgcard_"] [data-testid=stProgress] [role=progressbar]>div>div{background:#641d32}
+@media(max-width:760px){.cgphotos{height:165px}.stApp .st-key-cg_tabs button{padding:7px 10px!important}.cgcover span{font-size:14px}.cgcover{min-height:190px}}
+</style>"""
+
+def image_url(name):
+    root=Path(__file__).resolve().parent
+    p=root/('navy_'+str(name)+'.webp')
+    if not p.is_file():
+        p=root/'assets'/'background.jpg'
+    if not p.is_file():
+        return 'none'
+    mime='webp' if p.suffix=='.webp' else 'jpeg'
+    return 'url(data:image/'+mime+';base64,'+base64.b64encode(p.read_bytes()).decode()+')'
+
+def cover():
+    heading=t('Қоғамдық галерея','Общая галерея','Community gallery')
+    sub=t('Қала кеңістігін өзгертуге арналған идеяларды көріңіз және өз жобаңызбен бөлісіңіз.',
+          'Посмотрите, как другие предлагают изменить город, и поделитесь своим проектом.',
+          'Explore ideas for urban spaces and share your own project.')
+    return f'<div class="cgcover" style="background-image:linear-gradient(90deg,#390e1ef7,#51172bbd 40%,#45112412 90%),{image_url("city")}"><strong role="heading" aria-level="1">{heading}</strong><span>{sub}</span></div>'
+
+import io
+from PIL import Image, ImageOps
+
+FIELDS='id,title,summary,scores,created_at,author_name,before_b64,after_b64'
+EXTRA="""<style>
+.paircg{display:grid;grid-template-columns:1fr 1fr;gap:4px;overflow:hidden;border-radius:14px;margin:4px 0}
+.paircg div{position:relative;min-width:0}
+.paircg img{display:block;width:100%;aspect-ratio:1.15;object-fit:cover;border-radius:0!important}
+.paircg b{position:absolute;bottom:9px;left:8px;background:#40101fe0;color:white!important;border-radius:20px;padding:5px 10px;font:600 12px Arial}
+.cgby{display:flex;gap:10px;align-items:center;font-size:14px;margin:7px 0;overflow-wrap:anywhere}
+.cgby b{background:#641d32;color:white!important;display:grid;place-items:center;border-radius:50%;width:32px;height:32px;flex:none}
+.cgby time{margin-left:auto;opacity:.72}
+.cgmeter{display:flex;justify-content:space-between;font-size:14px;margin:12px 0 5px}
+.cgtrack{background:#b98c6536;height:6px;border-radius:6px;overflow:hidden}
+.cgtrack div{height:100%;background:#a45163;border-radius:6px}
+@media(max-width:520px){.paircg b{font-size:11px;padding:4px 6px;left:4px}.cgby{flex-wrap:wrap}}
+</style>"""
+
+def encode(raw):
+    if len(raw)>10*1024**2:
+        raise ValueError
+    with Image.open(io.BytesIO(raw)) as im:
+        if im.format not in ('PNG','JPEG','WEBP') or im.width*im.height>24000000:
+            raise ValueError
+        im=ImageOps.exif_transpose(im).convert('RGB')
+        im.thumbnail((1280,1280))
+        out=io.BytesIO()
+        im.save(out,'JPEG',quality=82,optimize=True)
+        data=base64.b64encode(out.getvalue()).decode()
+        if len(data)>1500000:
+            raise ValueError
+        return data
+
+def labels():
+    return t('Дейін','До','Before'),t('Кейін · жоба','После · проект','After · proposal')
+
+def compare(before,after):
+    if not (before and after):
+        st.caption(t('Автор суреттерді әлі қоспады.','Автор ещё не добавил фото.','Photos not yet added.'))
+        return
+    html=''
+    for data,label in zip((before,after),labels()):
+        html+=f'<div><img alt="{label}" src="data:image/jpeg;base64,{escape(data)}"><b>{label}</b></div>'
+    st.markdown('<div class="paircg">'+html+'</div>',unsafe_allow_html=True)
+    with st.expander(t('Толық суреттер','Фото целиком','Full images')):
+        for data,label in zip((before,after),labels()):
+            st.image(base64.b64decode(data),caption=label,use_container_width=True)
+
+def show_scores(values):
+    names=[t('Көгалдандыру','Озеленение','Greenery'),t('Қолжетімділік','Доступность','Access'),
+           t('Жайлылық','Комфорт','Comfort'),t('Қауіпсіздік','Безопасность','Safety')]
+    html=''
+    for k,name in zip(KEYS,names):
+        n=values.get(k)
+        valid=type(n) in (float,int) and 0<=n<=100
+        s=str(n)+'/100' if valid else '—'
+        html+=f'<div class="cgmeter">{name}<b>{s}</b></div><div class="cgtrack"><div style="width:{n if valid else 0}%"></div></div>'
+    st.markdown(html,unsafe_allow_html=True)
+
+def change_vote(rid,uid,old,new):
+    if not uid or uid!=portal.owner() or new not in (-1,1):
+        return
+    where={'owner_id':'eq.'+uid,'analysis_id':'eq.'+rid}
+    if old==new:
+        portal.db('DELETE',VOTES,where)
+    elif old:
+        portal.db('PATCH',VOTES,where,{'vote':new})
+    else:
+        portal.db('POST',VOTES,payload={'owner_id':uid,'analysis_id':rid,'vote':new})
+
+def reactions(rows,uid):
+    ids='in.('+','.join(r['id'] for r in rows)+')'
+    totals={r['analysis_id']:r for r in get(COUNTS,'analysis_id,likes,dislikes',analysis_id=ids)}
+    mine={r['analysis_id']:r['vote'] for r in get(VOTES,'analysis_id,vote',analysis_id=ids,owner_id='eq.'+uid)} if uid else {}
+    return totals,mine
+
+def feed(uid):
+    rows=page(A,FIELDS,'feed',uid)
     if not rows:
         return
-    data=likes(rows,uid) if visual else None
+    try:
+        totals,mine=reactions(rows,uid)
+    except Exception:
+        totals=None
+        st.warning(t('Дауыс беру қолжетімсіз.','Голосование недоступно.','Voting unavailable.'))
     cols=st.columns(2)
     for i,r in enumerate(rows):
-        with cols[i%2],st.container(border=True):
-            if visual:
-                photo(r)
-            st.text(r['title'])
-            st.caption(str(r['created_at'])[:10])
-            if visual and data:
-                like_button(uid,r['id'],data)
-            if not visual:
-                st.text(r['summary'])
-                show_scores(r['scores'])
+        rid=r['id']
+        with cols[i%2],st.container(key='cgcard_'+rid,border=True):
+            name=r.get('author_name') or t('Автор көрсетілмеген','Автор не указан','Author not listed')
+            st.markdown(f'<div class="cgname">{escape(r["title"])}</div><div class="cgby"><b>{escape(name[:1].upper())}</b>{escape(name)}<time>{escape(r["created_at"][:10])}</time></div>',unsafe_allow_html=True)
+            compare(r.get('before_b64'),r.get('after_b64'))
+            st.text(r['summary'])
+            show_scores(r['scores'])
+            if totals is not None:
+                with st.container(horizontal=True):
+                    for v,field,icon,label in [(1,'likes','thumb_up',t('Ұнайды','Нравится','Like')),(-1,'dislikes','thumb_down',t('Ұнамайды','Не нравится','Dislike'))]:
+                        old=mine.get(rid)
+                        if st.button(label+' · '+str(totals.get(rid,{}).get(field,0)),icon=':material/'+icon+':',type='primary' if v==old else 'secondary',key='vote_'+rid+field,disabled=not uid):
+                            change_vote(rid,uid,old,v)
+                            st.rerun()
 
-def manage(uid,visual):
+def manage(uid):
     if not uid:
         return
     owner='eq.'+uid
-    rows=(page(V,'id,title,image_b64,published','mv',uid,owner_id=owner) if visual else
-          page(H,'id,created_at,result','ma',uid,owner_id=owner))
+    rows=page(H,'id,created_at,result','edit',uid,owner_id=owner)
     if not rows:
         return
-    def label(i):
-        r=rows[i]
-        return str(i+1)+' · '+(r['title'] if visual else str(r['created_at'])[:16].replace('T',' ')+' UTC')
-    index=st.selectbox(t('Жұмысты таңдаңыз','Выберите работу','Choose a work'),range(len(rows)),format_func=label,key='cg_pick_'+rows[0]['id'])
-    row=rows[index]
-    rid=row['id']
+    byid={r['id']:r for r in rows}
+    titles={r['id']:r['title'] for r in get(A,'id,title',owner_id=owner,id='in.('+','.join(byid)+')')}
+    rid=st.selectbox(t('Тарихтан талдауды таңдаңыз','Выберите анализ из истории','Choose a saved analysis'),list(byid),
+        format_func=lambda x:byid[x]['created_at'][:16].replace('T',' ')+' UTC · '+titles.get(x,str(byid[x]['result'].get('description',''))[:65]))
     cond={'owner_id':owner,'id':'eq.'+rid}
-    key='cg_'+('v' if visual else 'a')+uid+rid
-    if visual:
-        st.text(row['title'])
-        if not photo(row):
-            return
-        shared=row['published']
-    else:
-        existing=get(A,'title,summary,scores',**cond)
-        shared=bool(existing)
-        if shared:
-            st.text(existing[0]['title'])
-            st.text(existing[0]['summary'])
-            show_scores(existing[0]['scores'])
-    if shared:
-        if st.button(t('Галереядан алып тастау','Снять с публикации','Unpublish'),key=key+'off'):
-            if visual:
-                portal.db('PATCH',V,cond,{'published':False})
-            else:
-                portal.db('DELETE',A,cond)
-            st.rerun()
-        return
-    if not visual:
-        result=row['result']
-        st.caption(t('Жеке талдаудан үзінді','Фрагмент личного анализа','Private analysis excerpt'))
+    saved=get(A,FIELDS,**cond)
+    r=saved[0] if saved else {}
+    result=byid[rid]['result']
+    key='pub2_'+uid+rid+str(bool(saved))
+    with st.expander(t('Жеке талдау','Личный анализ','Private analysis')):
         st.text(result.get('description',''))
-        for item in (result.get('recommendations') or [])[:3]:
+        for item in result.get('recommendations') or []:
             st.text('• '+str(item))
-        st.subheader(t('Галереяда көрінетін ақпарат','Что увидят другие','Public preview'))
-        show_scores(scores(result))
-    with st.form(key):
-        if not visual:
-            title=st.text_input(t('Атауы','Название','Title'),max_chars=100)
-            summary=st.text_area(t('Қысқаша талдау мен ұсыныстар','Краткий анализ и рекомендации','Summary and suggestions'),max_chars=900)
-        consent=st.checkbox(t('Жеке деректер, мекенжай және танылатын беттер жоқ. Барлығына жариялауға келісемін.',
-            'Нет личных данных, адреса и узнаваемых лиц. Согласен на открытую публикацию.',
-            'No personal data, addresses or identifiable faces. I agree to public sharing.'))
-        submit=st.form_submit_button(t('Галереяға жариялау','Опубликовать в галерее','Publish to gallery'))
-    if submit:
-        if not consent or (not visual and not (title.strip() and summary.strip())):
-            st.warning(t('Өрістерді толтырып, келісімді белгілеңіз.','Заполните поля и подтвердите согласие.','Complete the fields and confirm consent.'))
-            return
-        if visual:
-            portal.db('PATCH',V,cond,{'published':True})
+    if saved:
+        if st.button(t('Галереядан алып тастау','Снять с публикации','Unpublish'),key=key+'del'):
+            portal.db('DELETE',A,cond)
+            st.rerun()
+    profile=str(st.user.get('name') or '').strip()
+    author=st.text_input(t('Автордың ашық аты','Публичное имя автора','Public author name'),value=r.get('author_name') or (profile[:60] if '@' not in profile else ''),max_chars=60,key=key+'name').strip()
+    title=st.text_input(t('Атауы','Название','Title'),value=r.get('title',''),max_chars=100,key=key+'title').strip()
+    summary=st.text_area(t('Қысқаша талдау және ұсыныстар','Краткий анализ и рекомендации','Summary and recommendations'),value=r.get('summary',''),max_chars=900,key=key+'summary').strip()
+    before,after=r.get('before_b64'),r.get('after_b64')
+    st.caption(t('JPG, PNG, WEBP · әр сурет 10 МБ дейін','JPG, PNG, WEBP · до 10 МБ на фото','JPG, PNG, WEBP · up to 10 MB each'))
+    types=['jpg','jpeg','png','webp']
+    f=st.file_uploader(labels()[0],type=types,key=key+'original')
+    g=st.file_uploader(labels()[1],type=types,key=key+'after')
+    raw=None
+    if not g and st.checkbox(t('Сақталған визуализациядан таңдау','Выбрать из сохранённых визуализаций','Choose a saved visualization'),key=key+'choose'):
+        visuals=get(V,'id,title',owner_id=owner,order='created_at.desc',limit=100)
+        options={v['id']:v['title'] for v in visuals}
+        if options:
+            vid=st.selectbox(t('Жоба суреті','Изображение проекта','Design image'),list(options),format_func=options.get,key=key+'vid')
+            raw=base64.b64decode(get(V,'image_b64',id='eq.'+vid,owner_id=owner)[0]['image_b64'])
         else:
-            portal.db('POST',A,payload=dict(id=rid,owner_id=uid,title=title.strip(),summary=summary.strip(),scores=scores(result)))
+            st.info(t('Сақталған сурет жоқ.','Нет сохранённых изображений.','No saved images.'))
+    try:
+        if f: before=encode(f.getvalue())
+        if g or raw: after=encode(g.getvalue() if g else raw)
+    except Exception:
+        st.warning(t('Суретті кішірейтіп, қайта жүктеңіз.','Уменьшите фото и загрузите снова.','Resize the image and retry.'))
+        return
+    compare(before,after)
+    values=r.get('scores',scores(result))
+    show_scores(values)
+    ok=st.checkbox(t('Атымды, мәтінді, бағаларды және екі суретті жариялауға келісемін. Жеке деректер мен мекенжайды алып тастадым.',
+        'Разрешаю публиковать имя, текст, оценки и оба изображения. Адрес и личные данные удалены.',
+        'I agree to share my name, text, scores and both images. I removed addresses and personal details.'),key=key+'consent')
+    label=t('Өзгерістерді сақтау','Сохранить изменения','Save changes') if saved else t('Жариялау','Опубликовать','Publish')
+    if st.button(label,type='primary',key=key+'submit'):
+        if not (ok and title and author and summary and before and after) or '@' in author:
+            st.warning(t('Аты-жөніңізді не лақап атыңызды (email емес), мәтінді, екі суретті және келісімді тексеріңіз.',
+            'Проверьте имя (не email), текст, оба фото и согласие.','Check name (no email), text, both images and consent.'))
+            return
+        payload=dict(author_name=author,title=title,summary=summary,before_b64=before,after_b64=after)
+        if saved:
+            portal.db('PATCH',A,cond,payload)
+        else:
+            portal.db('POST',A,payload=dict(payload,id=rid,owner_id=uid,scores=values))
+        st.session_state['ag_edit']=False
+        st.session_state['ag_saved']=True
+        st.session_state['cg_p_feed_'+uid]=0
         st.rerun()
 
 def render_gallery():
-    st.title(t('Қоғамдық галерея','Общая галерея','Community gallery'))
-    st.caption(t('Авторлар өздері жариялаған жұмыстар. ЖИ бағалары алдын ала берілген.',
-        'Работы опубликованы авторами. Оценки ИИ предварительные.','Works shared by their authors. AI scores are preliminary.'))
     uid=portal.owner()
-    labels=[t('Визуализациялар','Визуализации','Visualizations'),t('Талдаулар','Анализы','Analyses')]
-    if uid:
-        labels.extend([t('Сурет жариялау','Мои изображения','My images'),t('Талдау жариялау','Мои анализы','My analyses')])
-    else:
-        st.caption(t('Жариялау немесе лайк басу үшін аккаунтқа кіріңіз.','Войдите, чтобы публиковать и ставить лайки.','Sign in to publish or like.'))
-    choice=st.radio(t('Бөлім','Раздел','Section'),labels,horizontal=True,key='cg_menu_'+str(uid),label_visibility='collapsed')
-    i=labels.index(choice)
+    st.markdown(STYLE+EXTRA+cover(),unsafe_allow_html=True)
+    edit=bool(uid and st.session_state.get('ag_edit'))
+    with st.container(horizontal=True,key='cg_tabs'):
+        for mode,icon,label in [(False,'analytics',t('Талдаулар','Анализы','Analyses')),(True,'post_add',t('Талдау жариялау','Опубликовать анализ','Publish analysis'))]:
+            if mode and not uid: continue
+            if st.button(label,icon=':material/'+icon+':',type='primary' if mode==edit else 'secondary',key='ag_btn_'+str(mode)):
+                st.session_state['ag_edit']=mode
+                st.rerun()
+    if st.session_state.pop('ag_saved',False):
+        st.success(t('Талдау сақталды.','Анализ сохранён.','Analysis saved.'))
+    st.caption(t('ЖИ бағалары алдын ала берілген. «Кейін» суреті — жобалық ұсыныс.',
+                 'Оценки ИИ предварительные. «После» показывает проектное предложение.',
+                 'AI scores are preliminary. After shows the proposed design.'))
+    if not uid:
+        st.caption(t('Жариялау және дауыс беру үшін аккаунтқа кіріңіз.','Войдите для публикации и голосования.','Sign in to publish and vote.'))
     try:
-        if i<2:
-            feed(uid,i==0)
-        else:
-            manage(uid,i==2)
+        manage(uid) if edit else feed(uid)
     except Exception:
-        st.error(t('Галерея сұранысы орындалмады.','Не удалось выполнить запрос галереи.','Gallery request failed.'))
-
+        st.error(t('Деректерді өңдеу мүмкін болмады.','Не удалось обработать данные.','Could not process gallery data.'))
