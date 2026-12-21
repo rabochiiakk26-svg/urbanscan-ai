@@ -76,7 +76,7 @@ def inject_styles():
     try:
         if photo.stat().st_size <= 12*1024*1024:
             data=base64.b64encode(photo.read_bytes()).decode('ascii')
-            st.markdown('<style>.lux-hero{background-image:linear-gradient(90deg,#40101f 0%,rgba(64,16,31,.94) 35%,rgba(64,16,31,.46) 72%,rgba(64,16,31,.27)),url(data:image/jpeg;base64,'+data+')!important;background-size:cover!important;background-position:center!important;}</style>',unsafe_allow_html=True)
+            st.markdown('<style>.lux-hero{background-image:linear-gradient(90deg,rgba(64,16,31,.95) 0%,rgba(64,16,31,.78) 30%,rgba(64,16,31,.20) 60%,rgba(64,16,31,.03) 100%),url(data:image/jpeg;base64,'+data+')!important;background-size:cover!important;background-position:center!important;}</style>',unsafe_allow_html=True)
     except OSError:
         pass
 
