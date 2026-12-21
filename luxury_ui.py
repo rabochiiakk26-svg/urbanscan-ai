@@ -167,10 +167,30 @@ def render_header(tr,set_page,languages):
     }
 
     /* Тіл таңдау */
-    .st-key-lux_language {
-        gap: 8px !important;
+.st-key-lux_language {
+    gap: 8px !important;
+    margin-left: auto !important;
+    justify-content: flex-end !important;
+    width: fit-content !important;
+}
+
+@media (min-width: 1100px) {
+    .st-key-lux_brandrow {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        width: 100% !important;
     }
 
+    .st-key-lux_brandrow > div:has(.st-key-lux_language) {
+        margin-left: auto !important;
+        flex: 0 0 auto !important;
+    }
+
+    .st-key-lux_brandrow > div:has(.st-key-future_mobile_toggle) {
+        display: none !important;
+    }
+}
     .st-key-lux_language button {
         border-radius: 10px !important;
         min-width: 44px !important;
