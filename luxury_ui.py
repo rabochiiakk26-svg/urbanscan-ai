@@ -58,7 +58,7 @@ def set_language(lang):
         st.session_state.pop('address_widget',None)
 
 def inject_styles():
-        mode = workspace.get_theme()
+    mode = workspace.get_theme()
 
     styles = CSS + "\n" + BURGUNDY_CSS
 
