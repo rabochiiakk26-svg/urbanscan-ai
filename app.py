@@ -14,6 +14,7 @@ import account_chat
 import luxury_ui
 import urban_workspace
 import material_library
+import materials_library
 import urban_pages
 
 st.set_page_config(
@@ -559,7 +560,7 @@ header()
     "account": lambda: account_chat.render_account(tr, set_page),
     "about": about_page,
     "team": team_page,
-    "materials": material_library.render,
+    "materials": materials_library.render_materials,
     "gallery": urban_workspace.render_gallery,
     "architect": lambda: account_chat.render_chat(current_input()),
 }[st.session_state.page]()
