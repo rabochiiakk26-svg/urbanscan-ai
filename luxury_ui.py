@@ -92,6 +92,42 @@ def render_header(tr,set_page,languages):
     inject_styles()
     st.markdown("""
     <style>
+    /* GLOBAL BACKGROUND */
+
+html body .stApp,
+html body .stApp [data-testid="stAppViewContainer"],
+html body .stApp [data-testid="stMain"] {
+    background-color: #F8F4EF !important;
+
+    background-image:
+        radial-gradient(
+            ellipse at 95% 5%,
+            rgba(145, 63, 88, 0.16),
+            transparent 50%
+        ),
+        radial-gradient(
+            ellipse at 5% 95%,
+            rgba(193, 154, 105, 0.22),
+            transparent 55%
+        ),
+        linear-gradient(
+            rgba(100, 29, 50, 0.055) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            rgba(100, 29, 50, 0.055) 1px,
+            transparent 1px
+        ) !important;
+
+    background-size:
+        100% 100%,
+        100% 100%,
+        45px 45px,
+        45px 45px !important;
+
+    background-attachment: fixed !important;
+}
 /* Талдау бағыттарын жасыру */
 .lux-hero > :has(.lux-criterion) {
     display: none !important;
