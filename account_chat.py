@@ -292,14 +292,14 @@ def render_account(tr,set_page,current_input=None):
             st.text(str(st.user.get('name') or st.user.get('email') or 'Google'))
             st.caption(str(st.user.get('email') or ''))
             if st.button(portal.t('logout'),key='v4_logout'): st.logout()
-        sections=('profile','projects','images','achievements','notes','history','chat_history','support')
+        sections=('profile','achievements','notes','history','support')
     else:
         st.info(portal.t('guest_desc'))
         if st.button(portal.t('login'),key='v4_login',type='primary',use_container_width=True):
             if portal.secret('auth'): st.login()
             else: st.warning(portal.t('not_ready'))
         st.button(portal.t('continue'),key='v4_guest',on_click=set_page,args=('analysis',))
-        sections=('history','chat_history','support')
+        sections=('history','support')
     label=lambda k: urban_workspace.tr(k) if k in ('projects','images','achievements','notes') else (t(k) if k in TEXT else portal.t(k))
     selected=account_cards(portal.t('account'),sections,format_func=label,key='v4_account_tab_'+('member' if uid else 'guest'))
     if selected=='profile' and uid:
@@ -443,6 +443,13 @@ def render_chat(current_input=None):
     st.title('✦ AI Architect'); st.caption(t('chat_sub')); st.caption(t('preliminary'))
     st.caption(t('privacy'))
     if not urban_pages.require_account('architect'): return
+    with st.expander(
+        "🕘 " + t("chat_history"),
+        expanded=False
+    ):
+        render_chat_history(
+            lambda page: st.session_state.update(page=page)
+        )
     st.button(t('new'),key='v4_new_chat',on_click=set_thread,args=(str(uuid.uuid4()),))
     pending=st.session_state.v4_pending
     if uid and pending:
