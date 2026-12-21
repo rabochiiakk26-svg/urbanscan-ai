@@ -79,6 +79,81 @@ def toggle_drawer():
 
 def render_header(tr,set_page,languages):
     inject_styles()
+     st.markdown("""
+    <style>
+
+    /* Жоғарғы мәзір */
+    .st-key-lux_nav {
+        gap: 10px !important;
+        row-gap: 12px !important;
+        padding-top: 8px !important;
+    }
+
+    .st-key-lux_nav button {
+        background: rgba(255,255,255,0.07) !important;
+        color: #FFFFFF !important;
+        border: 1px solid rgba(255,255,255,0.20) !important;
+        border-radius: 12px !important;
+        padding: 10px 17px !important;
+        transition: all 0.3s ease !important;
+    }
+
+    .st-key-lux_nav button p {
+        color: #FFFFFF !important;
+        font-weight: 500 !important;
+    }
+
+    /* Курсорды апарған кезде */
+    .st-key-lux_nav button:hover {
+        background: rgba(255,255,255,0.18) !important;
+        transform: translateY(-2px);
+        border-color: #D9B99B !important;
+    }
+
+    /* Таңдалған бөлім */
+    .st-key-lux_nav button[kind="primary"] {
+        background: #F5F0EB !important;
+        color: #641D32 !important;
+        border-color: #F5F0EB !important;
+    }
+
+    .st-key-lux_nav button[kind="primary"] p {
+        color: #641D32 !important;
+        font-weight: 700 !important;
+    }
+
+    /* Тіл таңдау */
+    .st-key-lux_language {
+        gap: 8px !important;
+    }
+
+    .st-key-lux_language button {
+        border-radius: 10px !important;
+        min-width: 44px !important;
+        transition: all 0.3s ease !important;
+    }
+
+    /* Басты беттегі екі батырма */
+    .st-key-lux_actions {
+        margin-top: 24px !important;
+        margin-bottom: 15px !important;
+        gap: 16px !important;
+    }
+
+    .st-key-lux_actions button {
+        border-radius: 14px !important;
+        min-height: 50px !important;
+        padding: 12px 25px !important;
+        transition: all 0.3s ease !important;
+    }
+
+    .st-key-lux_actions button:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(100,29,50,0.18);
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
     order=('home','analysis','visualization','report','materials','gallery','about','team','account','architect')
     with st.container(key='lux_header'):
         with st.container(horizontal=True,horizontal_alignment='distribute',vertical_alignment='center',key='lux_brandrow'):
