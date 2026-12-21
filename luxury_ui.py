@@ -92,7 +92,15 @@ def render_header(tr,set_page,languages):
     inject_styles()
     st.markdown("""
     <style>
+/* Талдау бағыттарын жасыру */
+.lux-hero > :has(.lux-criterion) {
+    display: none !important;
+}
 
+/* Басты баннер */
+.lux-hero {
+    grid-template-columns: 1fr !important;
+}
     /* Жоғарғы мәзір */
     .st-key-lux_nav {
         gap: 10px !important;
