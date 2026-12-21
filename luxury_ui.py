@@ -92,6 +92,10 @@ def render_header(tr,set_page,languages):
     inject_styles()
     st.markdown("""
     <style>
+def render_header(tr,set_page,languages):
+    inject_styles()
+    st.markdown("""
+    <style>
 /* Талдау бағыттарын жасыру */
 .lux-hero > :has(.lux-criterion) {
     display: none !important;
