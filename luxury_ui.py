@@ -58,9 +58,20 @@ def set_language(lang):
         st.session_state.pop('address_widget',None)
 
 def inject_styles():
-    st.markdown(CSS, unsafe_allow_html=True)
-    mode = workspace.get_theme()
-    st.markdown(BURGUNDY_CSS + ('<style>'+DARK+'</style>' if mode=='dark' else ''), unsafe_allow_html=True)
+        mode = workspace.get_theme()
+
+    styles = CSS + "\n" + BURGUNDY_CSS
+
+    if mode == "dark":
+        styles += "\n" + DARK
+
+    styles = styles.replace("<style>", "")
+    styles = styles.replace("</style>", "")
+
+    st.markdown(
+        "<style>" + styles + "</style>",
+        unsafe_allow_html=True
+    )
     photo=Path(__file__).resolve().parent/'assets'/'background.jpg'
     try:
         if photo.stat().st_size <= 12*1024*1024:
