@@ -12,6 +12,7 @@ from translations import LANGUAGES, TRANSLATIONS
 import portal
 import account_chat
 import luxury_ui
+import community_gallery
 import urban_workspace
 import material_library
 import materials_library
@@ -561,7 +562,7 @@ header()
     "about": about_page,
     "team": team_page,
     "materials": materials_library.render_materials,
-    "gallery": urban_workspace.render_gallery,
+    "gallery": community_gallery.render_gallery,
     "architect": lambda: account_chat.render_chat(current_input()),
 }[st.session_state.page]()
 
