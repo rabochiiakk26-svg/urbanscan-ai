@@ -77,7 +77,7 @@ def page(table,fields,scope,uid,**filters):
             st.session_state[key]=n+1
             st.rerun()
     if not rows:
-        empty(scope,uid)
+        st.info(t('Бұл бөлімде әзірге жұмыс жоқ.','В этом разделе пока нет работ.','No items in this section yet.'))
     return rows[:6]
 
 def feed(uid,visual):
@@ -86,13 +86,12 @@ def feed(uid,visual):
     if not rows:
         return
     data=likes(rows,uid) if visual else None
-    count=3 if visual else 2
-    cols=st.columns(count)
+    cols=st.columns(2)
     for i,r in enumerate(rows):
-        with cols[i%count],st.container(border=True,key='cgcard_'+r['id']):
+        with cols[i%2],st.container(border=True):
             if visual:
                 photo(r)
-            st.markdown('<div class="cgname">'+escape(r['title'])+'</div>',unsafe_allow_html=True)
+            st.text(r['title'])
             st.caption(str(r['created_at'])[:10])
             if visual and data:
                 like_button(uid,r['id'],data)
@@ -162,103 +161,18 @@ def manage(uid,visual):
             portal.db('POST',A,payload=dict(id=rid,owner_id=uid,title=title.strip(),summary=summary.strip(),scores=scores(result)))
         st.rerun()
 
-from pathlib import Path
-from html import escape
-
-STYLE="""<style>
-.cgcover{background-color:#40101f;background-size:cover;background-position:center 52%;padding:clamp(24px,4vw,66px);border-radius:20px;min-height:235px;display:flex;flex-direction:column;justify-content:center}
-.cgcover strong{font:500 clamp(33px,4vw,76px)/1.1 Georgia,serif;color:#fff!important;letter-spacing:-.035em}
-.cgcover span{color:#f4e8da!important;font:16px/1.55 Arial,sans-serif;max-width:460px;margin-top:16px}
-.st-key-cg_tabs{gap:10px!important;flex-wrap:wrap!important;margin:8px 0}
-.stApp .st-key-cg_tabs button,.stApp .st-key-cg_empty button{border-radius:28px!important;border:1px solid #b98c6566!important;padding:10px 20px!important;transition:transform .2s}
-.stApp .st-key-cg_tabs button:hover,.st-key-cg_empty button:hover{transform:translateY(-2px)}
-.stApp .st-key-cg_tabs button[kind=secondary]{background:#fffaf5!important;color:#641d32!important}
-.stApp .st-key-cg_tabs button[kind=primary],.stApp .st-key-cg_empty button{background:#641d32!important;color:white!important}
-.stApp :is(.st-key-cg_tabs,.st-key-cg_empty) button :is(p,span){color:inherit!important}
-.st-key-cg_empty,.stApp [class*="st-key-cgcard_"]{background:var(--f-card,#fffaf6);border:1px solid #b98c6559!important;border-radius:20px!important;padding:clamp(16px,2vw,32px);box-shadow:0 8px 28px #40101f09}
-.cgphotos{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;height:clamp(220px,18vw,320px)}
-.cgphotos div{background-size:cover;background-position:center;border-radius:12px;background-color:#b98c6544}
-.cgphotos div:nth-child(2){margin-top:22px}.cgphotos div:last-child{margin-bottom:22px}
-.cgname{font:600 24px/1.25 Georgia,serif;overflow-wrap:anywhere}
-.st-key-cg_empty .cgname{font-size:clamp(25px,2.2vw,40px);max-width:580px}
-.cgbody{max-width:540px;line-height:1.6;margin:13px 0;opacity:.86}
-[class*="st-key-cgcard_"] img{border-radius:14px}
-[class*="st-key-cgcard_"] [data-testid=stProgress] [role=progressbar]>div>div{background:#641d32}
-@media(max-width:760px){.cgphotos{height:165px}.stApp .st-key-cg_tabs button{padding:7px 10px!important}.cgcover span{font-size:14px}.cgcover{min-height:190px}}
-</style>"""
-
-def image_url(name):
-    root=Path(__file__).resolve().parent
-    p=root/('navy_'+str(name)+'.webp')
-    if not p.is_file():
-        p=root/'assets'/'background.jpg'
-    if not p.is_file():
-        return 'none'
-    mime='webp' if p.suffix=='.webp' else 'jpeg'
-    return 'url(data:image/'+mime+';base64,'+base64.b64encode(p.read_bytes()).decode()+')'
-
-def cover():
-    heading=t('Қоғамдық галерея','Общая галерея','Community gallery')
-    sub=t('Қала кеңістігін өзгертуге арналған идеяларды көріңіз және өз жобаңызбен бөлісіңіз.',
-          'Посмотрите, как другие предлагают изменить город, и поделитесь своим проектом.',
-          'Explore ideas for urban spaces and share your own project.')
-    return f'<div class="cgcover" style="background-image:linear-gradient(90deg,#390e1ef7,#51172bbd 40%,#45112412 90%),{image_url("city")}"><strong role="heading" aria-level="1">{heading}</strong><span>{sub}</span></div>'
-
-def photos():
-    return '<div class="cgphotos" aria-hidden="true">'+''.join(f'<div style="background-image:{image_url(n)}"></div>' for n in (0,2,3))+'</div>'
-
-def switch(i):
-    st.session_state['cg_section']=i
-
-def go(target):
-    st.session_state['page']=target
-    st.session_state.pop('nav_widget',None)
-    st.session_state['future_drawer']=False
-
-def empty(scope,uid):
-    visual=scope in ('v','mv')
-    if scope=='mv':
-        title=t('Алғашқы визуализацияңызды жасаңыз','Создайте первую визуализацию','Create your first visualization')
-        text=t('Визуализацияны жасап, «Менің визуализацияларым» бөліміне сақтаңыз. Содан кейін осы жерден жариялай аласыз.',
-               'Сохраните результат в «Мои визуализации». Затем вернитесь сюда, чтобы выбрать изображение для публикации.',
-               'Save your design to My visualizations. Then come back here to share it.')
-    elif scope=='ma':
-        title=t('Алғашқы талдауыңызды сақтаңыз','Сохраните первый анализ','Save your first analysis')
-        text=t('Аумақтың фотосын жүктеп, талдау нәтижесін тарихқа сақтаңыз. Мұнда төрт баға мен өзіңіз жазған қысқаша мәтінді жариялай аласыз.',
-               'Загрузите фото и сохраните анализ в истории. Здесь можно опубликовать четыре оценки и ваш краткий текст.',
-               'Upload a photo and save the analysis to history. Share the four scores and a summary you write.')
-    else:
-        title=t('Алғашқы визуализацияны күтеміз','Здесь появятся визуализации','No visualizations published yet') if visual else t('Әзірге жарияланған талдау жоқ','Здесь появятся анализы','No analyses published yet')
-        text=t('Өз жұмысыңызды бірінші болып жариялаңыз.','Поделитесь своей работой первым.','Be the first to share your work.') if uid else t('Өз жұмысыңызды жариялау үшін аккаунтқа кіріңіз.','Войдите, чтобы поделиться своей работой.','Sign in to share your own work.')
-    with st.container(key='cg_empty'):
-        a,b=st.columns([1.1,1],vertical_alignment='center',gap='large')
-        with a:
-            st.markdown(photos(),unsafe_allow_html=True)
-        with b:
-            st.markdown(f'<div class="cgname">{title}</div><div class="cgbody">{text}</div>',unsafe_allow_html=True)
-            if not uid:
-                st.button(t('Кіру','Войти','Sign in'),on_click=go,args=('account',))
-            elif scope in ('v','a'):
-                st.button(t('Жұмыс жариялау','Опубликовать работу','Share work'),on_click=switch,args=(2 if visual else 3,))
-            else:
-                label=t('Визуализацияға өту','К визуализации','Open visualization') if visual else t('Талдауды бастау','Начать анализ','Start analysis')
-                st.button(label,icon=':material/arrow_forward:',on_click=go,args=('visualization' if visual else 'analysis',))
-
 def render_gallery():
+    st.title(t('Қоғамдық галерея','Общая галерея','Community gallery'))
+    st.caption(t('Авторлар өздері жариялаған жұмыстар. ЖИ бағалары алдын ала берілген.',
+        'Работы опубликованы авторами. Оценки ИИ предварительные.','Works shared by their authors. AI scores are preliminary.'))
     uid=portal.owner()
-    st.markdown(STYLE+cover(),unsafe_allow_html=True)
     labels=[t('Визуализациялар','Визуализации','Visualizations'),t('Талдаулар','Анализы','Analyses')]
     if uid:
-        labels.extend([t('Сурет жариялау','Опубликовать изображение','Share image'),t('Талдау жариялау','Опубликовать анализ','Share analysis')])
-    i=st.session_state.get('cg_section',0)
-    if i not in range(len(labels)):
-        i=0
-    with st.container(horizontal=True,key='cg_tabs'):
-        for j,label in enumerate(labels):
-            icon=('collections','analytics','add_photo_alternate','post_add')[j]
-            st.button(label,icon=':material/'+icon+':',key='cg_tab_'+str(j),type='primary' if j==i else 'secondary',on_click=switch,args=(j,))
-    if i in (1,3):
-        st.caption(t('ЖИ бағалары алдын ала берілген.','Оценки ИИ предварительные.','AI scores are preliminary.'))
+        labels.extend([t('Сурет жариялау','Мои изображения','My images'),t('Талдау жариялау','Мои анализы','My analyses')])
+    else:
+        st.caption(t('Жариялау немесе лайк басу үшін аккаунтқа кіріңіз.','Войдите, чтобы публиковать и ставить лайки.','Sign in to publish or like.'))
+    choice=st.radio(t('Бөлім','Раздел','Section'),labels,horizontal=True,key='cg_menu_'+str(uid),label_visibility='collapsed')
+    i=labels.index(choice)
     try:
         if i<2:
             feed(uid,i==0)
@@ -266,3 +180,4 @@ def render_gallery():
             manage(uid,i==2)
     except Exception:
         st.error(t('Галерея сұранысы орындалмады.','Не удалось выполнить запрос галереи.','Gallery request failed.'))
+
