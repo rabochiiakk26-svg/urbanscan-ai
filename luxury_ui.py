@@ -125,6 +125,17 @@ def render_header(tr,set_page,languages):
         border-radius: 18px !important;
     }
 }
+    /* Жоғарғы бос орынды азайту */
+.stApp .block-container,
+[data-testid="stMain"] .block-container {
+    padding-top: 3.5rem !important;
+    margin-top: 0 !important;
+}
+
+.st-key-lux_header {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
     /* Жоғарғы мәзір */
     .st-key-lux_nav {
         gap: 10px !important;
