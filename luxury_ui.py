@@ -98,9 +98,32 @@ def render_header(tr,set_page,languages):
 }
 
 /* Басты баннер */
+/* Басты баннер */
 .lux-hero {
     grid-template-columns: 1fr !important;
-    background-position: center calc(50% - 30px) !important;
+    min-height: clamp(520px, 40vw, 720px) !important;
+    background-size: cover !important;
+    background-position: center 55% !important;
+    background-repeat: no-repeat !important;
+    border-radius: 24px !important;
+    overflow: hidden !important;
+    display: grid !important;
+    align-items: center !important;
+}
+
+/* Мәтіннің орналасуы */
+.lux-hero-text {
+    max-width: 650px !important;
+}
+
+/* Телефонға бейімдеу */
+@media (max-width: 768px) {
+    .lux-hero {
+        min-height: 480px !important;
+        background-position: 62% center !important;
+        padding: 30px 22px !important;
+        border-radius: 18px !important;
+    }
 }
     /* Жоғарғы мәзір */
     .st-key-lux_nav {
