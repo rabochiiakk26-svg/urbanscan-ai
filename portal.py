@@ -98,6 +98,7 @@ def db(method, table, params=None, payload=None):
         log.error('URBAN_DB: missing secret key or publishable key used instead')
         raise ValueError('Database secret key required')
     if table not in {
+                'urban_public_analyses',
         'urban_history',
         'urban_support',
         'urban_profiles',
